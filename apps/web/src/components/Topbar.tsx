@@ -45,6 +45,9 @@ export function Topbar({
 				<strong className="whitespace-nowrap text-[13.5px] font-semibold tracking-tight">
 					CodeRunner
 				</strong>
+				<span className="whitespace-nowrap text-[12.5px] text-muted-foreground">
+					FRC 5889
+				</span>
 			</div>
 			<div className="ml-auto flex flex-wrap items-center gap-2 min-[1100px]:gap-5">
 				{showSimPaneTabs && <SimPaneTabSelector onReveal={onRevealRightPane} />}
