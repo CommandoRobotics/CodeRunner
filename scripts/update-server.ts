@@ -80,6 +80,15 @@ function required(name: string): string {
 	return value;
 }
 
+// The helper runs as root, but the checkout usually belongs to a normal user, so
+// git refuses it ("dubious ownership"). The `-c safe.directory=*` flags below
+// only cover this script's own git calls. The build scripts it spawns run plain
+// git to label images and to find a prebuilt AdvantageScope; without this they
+// drop the labels and compile AdvantageScope from scratch.
+Bun.env.GIT_CONFIG_COUNT = "1";
+Bun.env.GIT_CONFIG_KEY_0 = "safe.directory";
+Bun.env.GIT_CONFIG_VALUE_0 = "*";
+
 const repo = required("CODERUNNER_UPDATE_REPO");
 const ref = required("CODERUNNER_UPDATE_REF");
 const kind = required("CODERUNNER_UPDATE_KIND");
