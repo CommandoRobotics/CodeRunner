@@ -576,8 +576,9 @@ export async function handleWorkspaceRoute(
 		return jsonResponse({ error: "Method not allowed." }, { status: 405 });
 	}
 
-	if (suffix === "/api/save") {
-		return teamSaveResponse(ctx.teamSave, storage, auth, request);
+	if (suffix === "/api/save" || suffix.startsWith("/api/save/")) {
+		const action = suffix.slice("/api/save".length);
+		return teamSaveResponse(ctx.teamSave, storage, auth, request, action);
 	}
 
 	// --- Import endpoints ---

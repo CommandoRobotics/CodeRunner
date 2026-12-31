@@ -38,20 +38,58 @@ export function isOwnWorkBranch(branch: string | null, login: string): boolean {
 	);
 }
 
-/** First of `work/<login>/<topic>`, `…-2`, `…-3` that isn't taken. */
+/** First of `<base>`, `<base>-2`, `<base>-3` that isn't taken. */
+export function freeBranch(base: string, taken: ReadonlySet<string>): string {
+	// GitHub shows branches case-sensitively, but a case-insensitive disk (the
+	// team's Macs and Windows laptops) can't hold two that differ only by case.
+	const lower = new Set([...taken].map((name) => name.toLowerCase()));
+	for (let n = 1; ; n += 1) {
+		const name = n === 1 ? base : `${base}-${n}`;
+		if (!lower.has(name.toLowerCase())) return name;
+	}
+}
+
 export function freeWorkBranch(
 	login: string,
 	topic: string,
 	taken: ReadonlySet<string>,
 ): string {
-	// GitHub shows branches case-sensitively, but a case-insensitive disk (the
-	// team's Macs and Windows laptops) can't hold two that differ only by case.
-	const lower = new Set([...taken].map((name) => name.toLowerCase()));
-	const base = `work/${login}/${topic}`;
-	for (let n = 1; ; n += 1) {
-		const name = n === 1 ? base : `${base}-${n}`;
-		if (!lower.has(name.toLowerCase())) return name;
+	return freeBranch(`work/${login}/${topic}`, taken);
+}
+
+/**
+ * Autosave branch for work on `branch`. Work on anything but the student's own
+ * branch, such as main before the first Save, gets a leading underscore, which
+ * topics can't have, so the two never share a branch.
+ */
+export function autosaveBase(branch: string, login: string): string {
+	const topic = isOwnWorkBranch(branch, login)
+		? branch.slice(`work/${login}/`.length)
+		: `_${slugifyTopic(branch) || "work"}`;
+	return `autosave/${login}/${topic}`;
+}
+
+export function isOwnAutosaveBranch(branch: string, login: string): boolean {
+	const prefix = `autosave/${login}/`;
+	return (
+		branch.startsWith(prefix) &&
+		TOPIC_RE.test(branch.slice(prefix.length).replace(/^_/u, ""))
+	);
+}
+
+/** Autosave branches are the only ones ever replaced or deleted. */
+export function assertAutosaveBranch(branch: string, login: string): void {
+	if (!LOGIN_RE.test(login) || !isOwnAutosaveBranch(branch, login)) {
+		throw new TeamSaveError(`Refusing to autosave to ${branch}.`, 500);
 	}
+}
+
+/** A branch name safe to hand to git as an argument. */
+export function isSafeBranch(branch: string): boolean {
+	return (
+		/^[A-Za-z0-9][A-Za-z0-9._/-]{0,200}$/u.test(branch) &&
+		!/\.\.|\/\/|\/\.|\.lock(?:\/|$)|[./]$/u.test(branch)
+	);
 }
 
 /**

@@ -89,6 +89,11 @@ describe("SwitchProjectDialog", () => {
 	beforeEach(() => {
 		mockModules.current = BASE_MODULES;
 		startSwap.mockClear();
+		// Team Save off: the dialog behaves as it does upstream.
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => Response.json({ state: "hidden" })),
+		);
 	});
 
 	test("asks before discarding a workspace that has files", async () => {
