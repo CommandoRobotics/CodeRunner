@@ -178,3 +178,14 @@ Three variables appear in `.env.example` but are not in `config.ts`'s `ControlCo
 - `METRICS_TOKEN`: read directly by `apps/control/src/app.ts` to gate the `/metrics` endpoint; not part of `ControlConfig`.
 
 All three are real, documented, and functional; they are just not stored in the config object.
+
+## Team Save
+
+Commits a student's project to their own branch and pushes it to GitHub. See
+[decision 100](https://github.com/CommandoRobotics/CodeRunner/blob/team-live/docs/decisions/100-team-save.md).
+
+| Variable | Default | Description |
+|---|---|---|
+| `TEAM_GITHUB_APP_ID` | unset | App ID of the GitHub App that pushes saves. Unset hides Save. |
+| `TEAM_GITHUB_APP_KEY_FILE` | `data/github-app.pem` | The app's private key, readable by the control container. |
+| `TEAM_SAVE` | `admin` | Who sees Save: `off`, `admin`, or `all`. |

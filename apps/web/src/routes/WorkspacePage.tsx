@@ -10,6 +10,7 @@ import { PreviewPane } from "@/components/PreviewPane";
 import { ScopePane } from "@/components/ScopePane";
 import { SimPanePanels, SimPaneTabs } from "@/components/SimPaneSwitcher";
 import { SwitchProjectDialog } from "@/components/SwitchProjectDialog";
+import { SaveControl } from "@/components/TeamSave/SaveControl";
 import { Topbar } from "@/components/Topbar";
 import { useAutoChoosers } from "@/hooks/useAutoChoosers";
 import { useEditorReachability } from "@/hooks/useEditorReachability";
@@ -248,6 +249,9 @@ export function WorkspacePage() {
 				isAdmin={isAdmin}
 				guest={guest}
 				onSwitchProject={() => setSwitchOpen(true)}
+				saveControl={
+					<SaveControl key={reloadNonce} workspaceSlug={workspaceSlug} />
+				}
 				showSimPaneTabs={!isConsoleModule}
 				previewOpen={layout.rightVisible}
 				onTogglePreview={

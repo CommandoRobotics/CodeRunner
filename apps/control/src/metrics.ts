@@ -147,6 +147,7 @@ const KNOWN_WORKSPACE_SUFFIXES: ReadonlySet<string> = new Set([
 	"/api/lessons",
 	"/api/lessons/load",
 	"/api/project/import",
+	"/api/save",
 	"/api/heartbeat",
 	"/api/leave",
 	"/coderunner-icon.png",

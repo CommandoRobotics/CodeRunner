@@ -23,6 +23,7 @@ import type { Nt4AutoChooserBridge } from "../nt4-auto";
 import type { RunManager } from "../runs";
 import type { WorkspaceRuntimeProvider } from "../runtime";
 import type { AppStorage } from "../storage";
+import { type TeamSave, teamSaveResponse } from "../team-save";
 import { webAssetResponse, webShellResponse } from "./assets";
 import {
 	deployFileDeleteResponse,
@@ -103,6 +104,8 @@ export type WorkspaceRouteContext = {
 	upstreamFetch: HttpFetch;
 	/** Stops a workspace's run and container; files are kept. */
 	stopWorkspace: (workspaceId: WorkspaceId) => Promise<void>;
+	/** Null when Save isn't configured. */
+	teamSave: TeamSave | null;
 };
 
 export async function handleWorkspaceRoute(
@@ -571,6 +574,10 @@ export async function handleWorkspaceRoute(
 			return deployFileDeleteResponse(auth.workspace, filePath);
 		}
 		return jsonResponse({ error: "Method not allowed." }, { status: 405 });
+	}
+
+	if (suffix === "/api/save") {
+		return teamSaveResponse(ctx.teamSave, storage, auth, request);
 	}
 
 	// --- Import endpoints ---

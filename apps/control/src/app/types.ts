@@ -12,6 +12,7 @@ import type {
 import type { RunCommandFactory, RunConnection, RunManager } from "../runs";
 import type { WorkspaceRuntimeProvider } from "../runtime";
 import type { AppStorage, AuthContext } from "../storage";
+import type { TeamSaveOverrides } from "../team-save";
 
 export type HttpFetch = (
 	input: string | URL | Request,
@@ -55,6 +56,8 @@ export type ControlAppOptions = ControlConfigInput & {
 	upstreamFetch?: HttpFetch | undefined;
 	/** Fake GitHub API transport for admin server-update tests. */
 	serverUpdateFetch?: HttpFetch | undefined;
+	/** Fake GitHub and local paths for Team Save tests. */
+	teamSaveOverrides?: TeamSaveOverrides | undefined;
 	runCommandFactory?: RunCommandFactory | undefined;
 	halsimWebSocketFactory?: HalSimWebSocketFactory | undefined;
 	nt4AutoWebSocketFactory?: Nt4AutoWebSocketFactory | undefined;

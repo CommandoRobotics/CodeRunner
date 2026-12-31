@@ -51,6 +51,7 @@ import { Nt4AutoChooserBridge } from "./nt4-auto";
 import { RunManager } from "./runs";
 import type { ServerUpdateDeps } from "./server-update";
 import { createStorage } from "./storage";
+import { createTeamSave } from "./team-save";
 import { deleteUserAndWorkspace } from "./user-deletion";
 
 const bootLog = getLogger("boot");
@@ -133,6 +134,7 @@ export async function createApp(
 		blockDevices,
 		upstreamFetch: configuredUpstreamFetch,
 		serverUpdateFetch,
+		teamSaveOverrides,
 		runCommandFactory,
 		halsimWebSocketFactory,
 		nt4AutoWebSocketFactory,
@@ -177,6 +179,12 @@ export async function createApp(
 	}
 
 	const imports = new ImportManager(storage, runtimeProvider);
+	const team = createTeamSave({
+		storage,
+		runtimeProvider,
+		isImporting: (workspaceId) => imports.isImporting(workspaceId),
+		overrides: teamSaveOverrides,
+	});
 	const catalogSource = createCatalogSource(storage.config);
 	const idle = new IdleManager({
 		storage,
@@ -286,6 +294,7 @@ export async function createApp(
 		catalogSource,
 		upstreamFetch,
 		stopWorkspace,
+		teamSave: team?.teamSave ?? null,
 	};
 
 	async function fetch(
@@ -539,6 +548,7 @@ export async function createApp(
 			dockerStatsPoller.stop();
 			halsim.close();
 			nt4Auto.close();
+			team?.close();
 			storage.close();
 			bootLog.info("shutdown complete");
 		},
