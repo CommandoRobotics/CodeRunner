@@ -4,7 +4,7 @@ import type { WorkspaceRuntimeProvider } from "../runtime";
 import type { AppStorage } from "../storage";
 import type { TeamSave } from "../team-save";
 import { type GuideDefinition, loadGuides } from "./definition";
-import { Guides } from "./service";
+import { Guides, type GuidesDeps } from "./service";
 import { GuideWorkspace } from "./workspace";
 
 export { guidesResponse } from "./routes";
@@ -16,9 +16,10 @@ export function createGuides(options: {
 	storage: AppStorage;
 	runtimeProvider: WorkspaceRuntimeProvider;
 	isImporting: (id: WorkspaceId) => boolean;
-	isSimRunning: (id: WorkspaceId) => boolean;
+	simState: GuidesDeps["simState"];
 	teamSave: TeamSave | null;
 	saveTries?: number | undefined;
+	showTries?: number | undefined;
 }): Guides {
 	const { storage, runtimeProvider, ...rest } = options;
 	const { guides: audience, guidesDir } = storage.config;

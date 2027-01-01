@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { GuideStep, GuidesStatus } from "@/lib/contracts";
 import { GuideBar } from "./GuideBar";
-import { GuideList } from "./GuideList";
+import { GuideList, previewNames } from "./GuideList";
 import { useGuides } from "./useGuides";
 
 const step: GuideStep = {
@@ -12,6 +12,7 @@ const step: GuideStep = {
 	title: "Third position",
 	type: "write",
 	text: ["Name it `kScoreAngleDeg`."],
+	action: "Write the line, then press **Check and go on**.",
 	show: "double kScoreAngleDeg = 45.0;",
 	hint: "Like the last line.",
 	warning: null,
@@ -30,14 +31,34 @@ const active = {
 const ready: Extract<GuidesStatus, { state: "ready" }> = {
 	state: "ready",
 	guides: [
-		{ id: "arm", title: "Arm", description: "Swings.", example: "Coral Arm" },
+		{
+			id: "arm",
+			title: "Arm",
+			description: "Swings.",
+			example: "Coral-Arm",
+			needs: ["The gear ratio"],
+			options: [
+				{
+					id: "motor",
+					label: "Which motor?",
+					help: "Look for a label.",
+					choices: [
+						{ id: "neo", label: "NEO", note: null },
+						{ id: "neo550", label: "NEO 550", note: "Overheats quickly." },
+					],
+				},
+			],
+		},
 	],
 	blocked: null,
 	started: [],
 	active: null,
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
 
 function serve(status: GuidesStatus, replies: Record<string, unknown> = {}) {
 	const calls: Array<[string, unknown]> = [];
@@ -54,11 +75,12 @@ function serve(status: GuidesStatus, replies: Record<string, unknown> = {}) {
 	return calls;
 }
 
+const reconnect = vi.fn();
 function Page({ onOpened = () => {} }: { onOpened?: () => void }) {
 	const guides = useGuides("ada", 0);
 	return (
 		<>
-			<GuideBar guides={guides} />
+			<GuideBar guides={guides} onReconnectEditor={reconnect} />
 			<GuideList guides={guides} onOpened={onOpened} />
 		</>
 	);
@@ -68,6 +90,7 @@ const reply = (over: object) => ({
 	active,
 	problems: [],
 	notice: null,
+	editorLost: false,
 	...over,
 });
 
@@ -80,10 +103,28 @@ test("starts a guide with a name and shows its first step", async () => {
 	await userEvent.click(await screen.findByRole("button", { name: /Swings/ }));
 	await userEvent.click(screen.getByRole("button", { name: "Start guide" }));
 	expect(screen.getByRole("alert").textContent).toContain("name first");
-	await userEvent.type(screen.getByLabelText(/be called/), "Arm");
+	expect(screen.getByText("The gear ratio")).toBeTruthy();
+	const name = screen.getByLabelText(/be called/);
+	await userEvent.type(name, "2nd arm!");
+	expect(screen.getByText(/That name won't work/)).toBeTruthy();
+	await userEvent.clear(name);
+	await userEvent.type(name, "coral-arm");
+	expect(screen.getByText(/"CoralArm".*"coral-arm"/)).toBeTruthy();
+	await userEvent.click(screen.getByRole("button", { name: "Start guide" }));
+	expect(screen.getByRole("alert").textContent).toContain("Which motor?");
+	await userEvent.selectOptions(
+		screen.getByLabelText("Which motor?"),
+		"NEO 550",
+	);
+	expect(screen.getByText("Overheats quickly.")).toBeTruthy();
 	await userEvent.click(screen.getByRole("button", { name: "Start guide" }));
 	await screen.findByRole("heading", { name: "Third position" });
-	expect(calls).toEqual([["/start", { guide: "arm", name: "Arm" }]]);
+	expect(calls).toEqual([
+		[
+			"/start",
+			{ guide: "arm", name: "coral-arm", options: { motor: "neo550" } },
+		],
+	]);
 	expect(onOpened).toHaveBeenCalled();
 	expect(screen.getByText(/work\/Ada\/arm/)).toBeTruthy();
 });
@@ -135,4 +176,34 @@ test("shows nothing when guides are off", async () => {
 	const { container } = render(<Page />);
 	await waitFor(() => expect(fetch).toHaveBeenCalled());
 	expect(container.innerHTML).toBe("");
+});
+
+test("offers to reconnect a code window that stopped listening", async () => {
+	const calls = serve(
+		{ ...ready, active },
+		{ "/go": reply({ editorLost: true }) },
+	);
+	render(<Page />);
+	expect(await screen.findByText(/Write the line, then press/)).toBeTruthy();
+	// Well after the page loaded, when the code window should be listening.
+	const now = Date.now();
+	vi.spyOn(Date, "now").mockReturnValue(now + 600_000);
+	await userEvent.click(screen.getByRole("button", { name: /Find it in/ }));
+	await userEvent.click(
+		await screen.findByRole("button", { name: /Reconnect the code window/ }),
+	);
+	expect(reconnect).toHaveBeenCalled();
+	expect(screen.queryByText(/stopped listening/)).toBeNull();
+	// Points at the code again once the window is back.
+	await waitFor(() => expect(calls).toHaveLength(2));
+});
+
+test("names only what Java and git both accept", () => {
+	expect(previewNames("Coral Arm")).toEqual({
+		branch: "coral-arm",
+		code: "CoralArm",
+	});
+	for (const bad of ["", "2nd", "arm!", "a"]) {
+		expect(previewNames(bad)).toBeNull();
+	}
 });

@@ -61,6 +61,8 @@ export function WorkspacePage() {
 
 	const [switchOpen, setSwitchOpen] = useState(false);
 	const guides = useGuides(workspaceSlug, reloadNonce);
+	// Loads the editor again after it lost its connection, such as overnight.
+	const [editorNonce, setEditorNonce] = useState(0);
 
 	// Preview does not fetch until the student has opened it at least once, so
 	// the document walk never runs for someone who only uses AdvantageScope.
@@ -267,7 +269,10 @@ export function WorkspacePage() {
 					<LayoutMenu layout={layout} consoleLesson={isConsoleModule} />
 				}
 			/>
-			<GuideBar guides={guides} />
+			<GuideBar
+				guides={guides}
+				onReconnectEditor={() => setEditorNonce((n) => n + 1)}
+			/>
 			<IDELayout
 				layout={layout}
 				showDriverStation={!isConsoleModule}
@@ -296,7 +301,7 @@ export function WorkspacePage() {
 				}
 				editor={
 					<EditorPane
-						key={reloadNonce}
+						key={`${reloadNonce}-${editorNonce}`}
 						editorUrl={editorUrl}
 						editorStatus={editorStatus}
 						errorMessage={errorMessage}
@@ -339,6 +344,8 @@ export function WorkspacePage() {
 							channelHalsimDisconnected: channel.halsimDisconnected,
 							onSelectControllerMode,
 							onSelectKeyboardMode,
+							port: channel.port,
+							onPortChange: channel.setPort,
 							onKeyboardCodesChange,
 							onKeyboardRelease,
 							onSelect: onSelectGamepad,

@@ -24,12 +24,12 @@ export async function guidesResponse(
 			case "GET ":
 				return jsonResponse(await guides.status(auth));
 			case "POST /start": {
-				const { guide, name } = await parse(
+				const { guide, name, options } = await parse(
 					request,
 					guideStartRequestSchema,
 					"Give it a name of up to 40 letters.",
 				);
-				return reply(await guides.start(auth, guide, name));
+				return reply(await guides.start(auth, guide, name, options));
 			}
 			case "POST /go": {
 				const body = await parse(request, guideGoRequestSchema);

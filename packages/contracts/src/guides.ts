@@ -20,6 +20,8 @@ export const guideStepSchema = z.object({
 	type: guideStepTypeSchema,
 	/** Paragraphs. `code` and **bold** are the only formatting. */
 	text: z.array(z.string()),
+	/** The one thing to do, shown last and in bold. */
+	action: z.string(),
 	/** Code to copy. For `write` steps the panel hides it behind Show me. */
 	show: z.string().nullable(),
 	hint: z.string().nullable(),
@@ -52,6 +54,21 @@ export const guidesStatusSchema = z.discriminatedUnion("state", [
 				title: z.string(),
 				description: z.string(),
 				example: z.string(),
+				needs: z.array(z.string()),
+				options: z.array(
+					z.object({
+						id: z.string(),
+						label: z.string(),
+						help: z.string().nullable(),
+						choices: z.array(
+							z.object({
+								id: z.string(),
+								label: z.string(),
+								note: z.string().nullable(),
+							}),
+						),
+					}),
+				),
 			}),
 		),
 		/** Why a guide can't be started in the open project, or null. */
@@ -74,6 +91,7 @@ export type GuidesStatus = z.infer<typeof guidesStatusSchema>;
 export const guideStartRequestSchema = z.object({
 	guide: z.string().max(40),
 	name: z.string().trim().min(1).max(40),
+	options: z.record(z.string(), z.string()).default({}),
 });
 export const guideKeyRequestSchema = z.object({
 	key: z.string().regex(/^[a-z0-9-]{1,80}$/u),
@@ -92,5 +110,7 @@ export const guideResponseSchema = z.object({
 	problems: z.array(z.string()),
 	/** Something the student should know that didn't stop the guide. */
 	notice: z.string().nullable(),
+	/** The code window didn't react; it needs to be loaded again. */
+	editorLost: z.boolean(),
 });
 export type GuideResponse = z.infer<typeof guideResponseSchema>;

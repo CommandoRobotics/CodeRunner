@@ -2,14 +2,20 @@ import type { WorkspaceId } from "@frc-coderunner/contracts";
 import type { WorkspaceRuntimeProvider } from "../runtime";
 import { GuideError } from "./errors";
 
+/** Not a path: when the newest code file was changed, in seconds. */
+export const NEWEST = "#newest";
+
 /** Prints each Java file, guide state file, and the libraries a guide needs. */
 const READ_SCRIPT = `
 cd "$1" 2>/dev/null || exit 0
 emit() { printf '%s\\t' "$1"; base64 -w0 < "$1"; printf '\\n'; }
 { find src/main/java -name '*.java' -type f -size -512k 2>/dev/null | sort | head -n 500
   find .guides -maxdepth 1 -name '*.json' -type f -size -16k 2>/dev/null | sort
-  for f in vendordeps/AdvantageKit*.json vendordeps/REVLib*.json; do [ -f "$f" ] && printf '%s\\n' "$f"; done
+  for f in vendordeps/REVLib*.json; do [ -f "$f" ] && printf '%s\\n' "$f"; done
 } | while IFS= read -r f; do emit "$f"; done
+printf '${NEWEST}\\t'
+find src/main build.gradle vendordeps -type f -printf '%T@\\n' 2>/dev/null | sort -n | tail -n 1 | base64 -w0
+printf '\\n'
 exit 0
 `;
 
@@ -33,6 +39,16 @@ while [ $# -gt 0 ]; do
 done
 `;
 
+/** $2 what to show, $3 its id, $4 tries. Prints `shown` if the editor did it. */
+const JUMP_SCRIPT = `
+printf %s "$2" > "$5.tmp" && mv -f "$5.tmp" "$5"
+for ((i = 0; i < $4; i++)); do
+  [ "$(cat "$6" 2>/dev/null)" = "$3" ] && { echo shown; exit 0; }
+  sleep 0.2
+done
+exit 0
+`;
+
 const REMOVE_SCRIPT = `
 cd "$1" && rm -f -- "$2" && { rmdir .guides 2>/dev/null || true; }
 `;
@@ -53,7 +69,9 @@ const SAVE_REQUEST_FILE = "/config/guide-save.json";
 const SAVED_FILE = "/config/guide-saved";
 
 /** Read by the editor extension, which opens the file and highlights the line. */
-export const JUMP_FILE = "/config/guide-jump.json";
+const JUMP_FILE = "/config/guide-jump.json";
+/** The extension puts the id here once the line is on screen. */
+const SHOWN_FILE = "/config/guide-shown";
 
 export type ProjectFiles = Map<string, string>;
 
@@ -88,6 +106,23 @@ export class GuideWorkspace {
 
 	async replace(id: WorkspaceId, files: ProjectFiles): Promise<void> {
 		await this.write(id, "set", files);
+	}
+
+	/** Points the editor at a line. False if it didn't react in time. */
+	async jump(
+		id: WorkspaceId,
+		jumpId: string,
+		target: { file: string; line: number; select?: [number, number] },
+		tries: number,
+	): Promise<boolean> {
+		const output = await this.run(id, JUMP_SCRIPT, [
+			JSON.stringify({ id: jumpId, ...target }),
+			jumpId,
+			String(tries),
+			JUMP_FILE,
+			SHOWN_FILE,
+		]);
+		return output.includes("shown");
 	}
 
 	/** Gets what the student just typed onto disk. */

@@ -191,10 +191,18 @@ export async function createApp(
 		storage,
 		runtimeProvider,
 		isImporting: (workspaceId) => imports.isImporting(workspaceId),
-		isSimRunning: (workspaceId) =>
-			runs.getWorkspaceSnapshot(workspaceId).status === "running",
+		simState: (workspaceId) => {
+			const { driverStation } = halsim.getSnapshot(workspaceId);
+			return {
+				running: runs.getWorkspaceSnapshot(workspaceId).status === "running",
+				startedAt: runs.startedAt(workspaceId),
+				enabled: driverStation.enabled && driverStation.mode === "teleop",
+				controllerPort: gamepad.getStatus(workspaceId).port,
+			};
+		},
 		teamSave: team?.teamSave ?? null,
 		saveTries: guideSaveTries,
+		showTries: guideSaveTries,
 	});
 	const catalogSource = createCatalogSource(storage.config);
 	const idle = new IdleManager({

@@ -1,65 +1,93 @@
 package frc.robot.subsystems.{{package}};
 
 /**
- * Every number that describes the {{title}} lives here, so nothing has to be hunted down later.
+ * Every number that describes the {{title}}.
  *
- * <p>Angles are in degrees. 0 is the arm pointing straight out, 90 is straight up, and negative
- * angles are below horizontal.
+ * <p>Angles are in degrees. 0 is the arm pointing straight out, 90 is straight up, and angles below
+ * straight out are negative.
  */
 public final class {{Class}}Constants {
   private {{Class}}Constants() {}
 
+  /**
+   * Is the {{title}} on the robot and plugged in? Change this to false to run the robot without it.
+   */
+  public static final boolean kInstalled = true;
+
   // GUIDE: motor-id
-  /** CAN ID of the SPARK MAX that turns the arm. */
+  /** CAN ID of the motor controller that turns the arm. */
   public static final int kMotorCanId = 0;
 
+//? motors=two
+  // GUIDE: second-motor-id
+  /** CAN ID of the second motor controller. */
+  public static final int kSecondMotorCanId = 0;
+
+  // GUIDE: second-motor-direction
+  /** Does the second motor have to spin the opposite way from the first? */
+  public static final boolean kSecondMotorOpposed = true; // not set
+
+//? end
   // GUIDE: gear-ratio
-  /** Motor turns for one full turn of the arm. */
+  /** How many times the motor turns for one full turn of the arm. */
   public static final double kGearRatio = 0.0;
 
-  // GUIDE: arm-size
+  // GUIDE: arm-length
   /** From the pivot to the far end of the arm, in inches. */
   public static final double kArmLengthInches = 0.0;
 
+  // GUIDE: arm-weight
   /** Weight of everything that swings, in pounds. */
   public static final double kArmWeightPounds = 0.0;
 
-  // GUIDE: limits
-  /** Lowest angle the arm may go to. The motor controller stops it there. */
-  public static final double kMinAngleDeg = 0.0;
+  // GUIDE: min-angle
+  /** The lowest angle the arm may go to. */
+  public static final double kMinAngleDeg = 0.0; // not set
 
-  /** Highest angle the arm may go to. */
-  public static final double kMaxAngleDeg = 0.0;
+  // GUIDE: max-angle
+  /** The highest angle the arm may go to. */
+  public static final double kMaxAngleDeg = 0.0; // not set
 
+//? encoder=none
   // GUIDE: start-angle
-  /** Where the arm rests when the robot is switched on. The code can't check this. */
+  /** The angle the arm rests at when the robot is switched on. */
   public static final double kStartAngleDeg = 0.0; // not set
 
+//? end
+//? encoder=absolute
+  // GUIDE: encoder-offset
+  /** What the arm's encoder reads, in degrees, when the arm points straight out. */
+  public static final double kEncoderOffsetDeg = 0.0;
+
+  /** Change to true if the encoder's angle goes down when the arm goes up. */
+  public static final boolean kEncoderInverted = false;
+
+//? end
   // GUIDE: positions
-  /** Tucked inside the robot for driving. */
+  /** Where the arm goes to be safe while driving. */
   public static final double kStowAngleDeg = 0.0; // not set
 
   // GUIDE: current-limit
-  /** Most current the motor may draw, in amps. Lower is gentler when something jams. */
-  public static final int kCurrentLimitAmps = 20;
+  /** The most electric current the motor may use, in amps. */
+  public static final int kCurrentLimitAmps = {{currentLimit}};
 
   // GUIDE: speed
-  /** Fastest the arm may turn, in degrees per second. */
+  /** The fastest the arm may turn, in degrees per second. */
   public static final double kMaxSpeedDegPerSec = 90.0;
 
-  /** How quickly it may speed up and slow down, in degrees per second, per second. */
+  /** How quickly the arm may speed up and slow down, in degrees per second, every second. */
   public static final double kMaxAccelDegPerSecSq = 180.0;
 
   // GUIDE: gains
-  /** Volts that hold the arm still when it points straight out. */
+  /** Gravity: the volts that hold the arm still when it points straight out. */
   public static final double kG = 0.0;
 
-  /** Volts for each degree per second of speed. */
+  /** Velocity: the volts for each degree per second of speed. */
   public static final double kV = 0.0;
 
-  /** Volts for each degree the arm is away from where it should be. */
+  /** Proportional: the volts for each degree the arm is away from where it should be. */
   public static final double kP = 0.0;
 
-  /** Volts for each degree per second of speed error. Damps bouncing. */
+  /** Derivative: the volts for each degree per second of wrong speed. Calms shaking. */
   public static final double kD = 0.0;
 }

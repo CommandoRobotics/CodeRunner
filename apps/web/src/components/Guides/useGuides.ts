@@ -5,6 +5,8 @@ import { guideResponseSchema, guidesStatusSchema } from "@/lib/contracts";
 
 /** The container may still be starting; look again until it answers. */
 const RETRY_MS = 5_000;
+/** While the code window loads, it can't react yet. That's not a problem. */
+const EDITOR_LOAD_MS = 45_000;
 
 async function request<T>(
 	slug: string,
@@ -46,7 +48,11 @@ export type GuidesApi = {
 	problems: string[];
 	refresh(): Promise<void>;
 	/** Each resolves to an error to show, or null. */
-	start(guide: string, name: string): Promise<string | null>;
+	start(
+		guide: string,
+		name: string,
+		options: Record<string, string>,
+	): Promise<string | null>;
 	open(key: string): Promise<string | null>;
 	next(skip?: boolean): Promise<void>;
 	back(): Promise<void>;
@@ -55,6 +61,10 @@ export type GuidesApi = {
 	close(): Promise<void>;
 	finish(): Promise<void>;
 	notice: string | null;
+	/** The code window didn't react to the last step. */
+	editorLost: boolean;
+	/** Call after loading the code window again. */
+	editorReloaded(): void;
 };
 
 export function useGuides(
@@ -65,6 +75,8 @@ export function useGuides(
 	const [busy, setBusy] = useState(false);
 	const [problems, setProblems] = useState<string[]>([]);
 	const [notice, setNotice] = useState<string | null>(null);
+	const [editorLost, setEditorLost] = useState(false);
+	const reloadedAt = useRef(0);
 	// A status that was on its way before a click must not undo the click.
 	const generation = useRef(0);
 
@@ -80,6 +92,7 @@ export function useGuides(
 		status.blocked === "Your workspace is starting.";
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reloadNonce means another project was opened.
 	useEffect(() => {
+		reloadedAt.current = Date.now();
 		generation.current += 1;
 		setProblems([]);
 		setNotice(null);
@@ -108,6 +121,9 @@ export function useGuides(
 				);
 				setProblems(result.problems);
 				setNotice(result.notice);
+				setEditorLost(
+					result.editorLost && Date.now() - reloadedAt.current > EDITOR_LOAD_MS,
+				);
 				setStatus((previous) =>
 					previous.state === "ready"
 						? { ...previous, active: result.active }
@@ -128,7 +144,11 @@ export function useGuides(
 	const act = async (action: string, body: object = {}) => {
 		if (!key) return;
 		const error = await send(action, { key, ...body });
-		if (error) setProblems([error]);
+		if (error) {
+			setProblems([error]);
+			// A workspace that went to sleep wakes up with the code window.
+			setEditorLost(true);
+		}
 	};
 
 	return {
@@ -137,7 +157,14 @@ export function useGuides(
 		problems,
 		notice,
 		refresh,
-		start: (guide, name) => send("/start", { guide, name }),
+		editorLost,
+		editorReloaded: () => {
+			reloadedAt.current = Date.now();
+			setEditorLost(false);
+			// Shown as soon as the window is ready.
+			void act("/go", { to: "here" });
+		},
+		start: (guide, name, options) => send("/start", { guide, name, options }),
 		open: (opened) => send("/go", { key: opened, to: "here" }),
 		next: (skip = false) => act("/go", { to: "next", skip }),
 		back: () => act("/go", { to: "back" }),

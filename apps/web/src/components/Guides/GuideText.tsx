@@ -11,7 +11,7 @@ export function GuideText({ text }: { text: string }) {
 					return (
 						<code
 							key={key}
-							className="rounded bg-muted px-1 py-0.5 font-mono text-[0.92em]"
+							className="rounded bg-white/15 px-1 py-0.5 font-mono text-[0.92em]"
 						>
 							{part.slice(1, -1)}
 						</code>

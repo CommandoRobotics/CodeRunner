@@ -14,8 +14,8 @@ const log = getLogger("imports");
 
 // --- URL validation ---
 
-// Repo-root-only: https://github.com/owner/repo(.git). No /tree/<branch>/<path>
-// form — the team import is an all-branches shallow clone of the repo root
+// https://github.com/owner/repo(.git), or a branch: .../repo/tree/<branch>. No path
+// inside the repo — the team import is an all-branches shallow clone of the repo root
 // (Decision D8), and lessons load from the configured catalog repo, not a
 // student-supplied subdir.
 const GITHUB_HTTPS_RE =
@@ -23,6 +23,8 @@ const GITHUB_HTTPS_RE =
 
 export type ParsedImportUrl = {
 	cloneUrl: string;
+	/** Null for the repo's default branch. */
+	branch: string | null;
 };
 
 export function parseGitHubUrl(rawUrl: string): ParsedImportUrl {
@@ -45,17 +47,20 @@ export function parseGitHubUrl(rawUrl: string): ParsedImportUrl {
 		throw new ImportError("Only GitHub URLs are supported.");
 	}
 
-	const simpleMatch = GITHUB_HTTPS_RE.exec(url);
+	const tree = /^(.+?)\/tree\/([A-Za-z0-9_][A-Za-z0-9._/-]*?)\/?$/u.exec(url);
+	const branch = tree?.[2] ?? null;
+	const simpleMatch = GITHUB_HTTPS_RE.exec(tree?.[1] ?? url);
 	if (simpleMatch) {
 		const owner = simpleMatch[1]!;
 		const repo = simpleMatch[2]!;
 		return {
 			cloneUrl: `https://github.com/${owner}/${repo}.git`,
+			branch,
 		};
 	}
 
 	throw new ImportError(
-		"Unsupported GitHub URL format. Use https://github.com/<owner>/<repo>.",
+		"Unsupported GitHub URL format. Use https://github.com/<owner>/<repo>, or add /tree/<branch> for one branch.",
 	);
 }
 
@@ -141,6 +146,7 @@ export type GithubImportContext = {
 	workspace: WorkspaceRow;
 	userId: string;
 	cloneUrl: string;
+	branch?: string | null | undefined;
 	send: ImportSend;
 };
 
@@ -243,7 +249,7 @@ export class ImportManager {
 	}
 
 	private async executeGithubImport(ctx: GithubImportContext): Promise<void> {
-		const { workspace, send, cloneUrl } = ctx;
+		const { workspace, send, cloneUrl, branch } = ctx;
 		const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
 		const stagingName = `.import-${timestamp}`;
 		const projectRoot = `/workspace/${stagingName}/source`;
@@ -261,7 +267,7 @@ export class ImportManager {
 			send({
 				type: "progress",
 				stage: "cloning",
-				detail: `Cloning ${cloneUrl}…`,
+				detail: `Cloning ${cloneUrl}${branch ? ` (${branch})` : ""}…`,
 			});
 			await this.cloneOrThrow(
 				workspace.id,
@@ -271,6 +277,7 @@ export class ImportManager {
 					"--no-single-branch",
 					"--depth",
 					"1",
+					...(branch ? ["--branch", branch] : []),
 					"--",
 					cloneUrl,
 					projectRoot,

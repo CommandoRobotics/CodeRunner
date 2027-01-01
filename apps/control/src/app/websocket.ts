@@ -373,7 +373,7 @@ export function createWebSocketHandlers(ctx: WebSocketHandlerContext) {
 					const parsed = importRequestSchema.parse(
 						JSON.parse(socketMessageText(message)),
 					);
-					const { cloneUrl } = parseGitHubUrl(parsed.url);
+					const { cloneUrl, branch } = parseGitHubUrl(parsed.url);
 					const send = (msg: ImportServerMessage) => {
 						try {
 							ws.send(JSON.stringify(msg));
@@ -387,6 +387,7 @@ export function createWebSocketHandlers(ctx: WebSocketHandlerContext) {
 							workspace,
 							userId,
 							cloneUrl,
+							branch,
 							send,
 						})
 						.catch((error) => {

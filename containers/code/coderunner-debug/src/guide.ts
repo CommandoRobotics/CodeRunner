@@ -55,6 +55,8 @@ export function watchGuideJumps(
 		} catch {
 			// The file was moved or deleted. The guide still names it.
 		}
+		// Only a window that someone can see gets this far.
+		writeFile(join(home, "guide-shown"), jump.id, () => {});
 	};
 
 	// A guide checks the files on disk, so it asks for the latest typing first.

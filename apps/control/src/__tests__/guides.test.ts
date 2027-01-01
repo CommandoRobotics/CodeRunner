@@ -4,23 +4,28 @@ import { dirname, join, resolve } from "node:path";
 import type { GuideResponse, GuidesStatus } from "@frc-coderunner/contracts";
 import type { ControlAppOptions } from "../app";
 import { runCheck } from "../guides/checks";
-import { loadGuides } from "../guides/definition";
+import { choose, loadGuides } from "../guides/definition";
 import { constantExpression, evaluate, stripComments } from "../guides/java";
-import { className, guideVars } from "../guides/names";
+import { className, fill, guideVars } from "../guides/names";
 import { cookieFrom, login } from "./helpers";
 import { type Harness, withTeam } from "./team-harness";
 
 const ROBOT = "src/main/java/frc/robot/RobotContainer.java";
+const slots = ["arm", "minor-arm"];
+/** The parts of the team's starting project that guides look at. */
 const ROBOT_CODE = `package frc.robot;
 
-import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
+${slots.map((slot) => `// SLOT: ${slot} import`).join("\n\n")}
 
 public class RobotContainer {
-  private final CommandXboxController controller = new CommandXboxController(0);
-  // leftBumper is taken; controller.rightBumper() in a comment isn't.
+  private final CommandXboxController m_driverController = null;
+  private final CommandXboxController m_operatorController = null;
 
+${slots.map((slot) => `  // SLOT: ${slot} subsystem`).join("\n\n")}
+
+  /** Sets up the robot. */
   public RobotContainer() {
-    controller.leftBumper().onTrue(null);
+${slots.map((slot) => `    // SLOT: ${slot} buttons (some of them)`).join("\n\n")}
   }
 }
 `;
@@ -61,7 +66,6 @@ async function withGuides(
 				await writeFile(join(h.project, path), text);
 			};
 			await write(ROBOT, options.robot ?? ROBOT_CODE);
-			await write("vendordeps/AdvantageKit.json", "{}");
 			await write("vendordeps/REVLib.json", "{}");
 			await fn({
 				...h,
@@ -91,7 +95,13 @@ async function withGuides(
 }
 
 const ARM = "src/main/java/frc/robot/subsystems/coralarm";
-const start = { guide: "arm", name: "Coral Arm" };
+const options = {
+	motor: "neo",
+	controller: "max",
+	motors: "one",
+	encoder: "absolute",
+};
+const start = { guide: "arm", name: "Coral-Arm", options };
 const key = "arm-coralarm";
 
 /** Does what a student would, from the step's answer in guide.json. */
@@ -110,116 +120,113 @@ export function solve(
 	}
 	if (uncomment) text = text.replace(`// ${uncomment}`, uncomment);
 	for (const [name, value] of Object.entries(numbers)) {
-		const before = text;
-		text = text.replace(
-			new RegExp(`(\\b${name} = )[^;]*;`, "u"),
-			`$1${value};`,
-		);
-		if (before === text) throw new Error(`No ${name}`);
+		const line = new RegExp(`(\\b${name} = )[^;]*;`, "u");
+		if (!line.test(text)) throw new Error(`No ${name}`);
+		text = text.replace(line, `$1${words(value)};`);
 	}
 	if (remove) text = text.replace(new RegExp(remove, "u"), "");
 	return text;
 }
 
 for (const guide of guides) {
-	describe(`the ${guide.title} guide`, () => {
-		for (const robot of [
-			ROBOT_CODE,
-			ROBOT_CODE.replace(/.*CommandXboxController controller.*\n/u, "").replace(
-				/.*leftBumper.*\n/gu,
-				"",
-			),
-		]) {
-			const kind = robot === ROBOT_CODE ? "with" : "without";
-			test(`can be finished by following it, ${kind} a controller`, async () => {
-				await withGuides(
-					async (h) => {
-						let { active } = await h.ok("/start", {
-							guide: guide.id,
-							name: guide.example,
-						});
-						const cls = className(guide.example) ?? "";
-						const vars = guideVars(guide.example, cls, robot);
-						const words = (text: string) =>
-							text.replace(/\{\{(\w+)\}\}/gu, (_, word) => vars[word] ?? "");
-						const key = active?.key;
-						const seen: string[] = [];
-						while (active && active.index < active.total - 1) {
-							const id = active.step.id;
-							seen.push(id);
-							const step = guide.steps.find((each) => each.id === id);
-							if (step?.file && (step.marker || step.find)) {
-								const { file, line, select } = await h.jump();
-								const shown = (await h.text(file)).split("\n")[line] ?? "";
-								if (select) {
-									const [first] = step.checks;
-									expect(shown).toContain((first as { name: string }).name);
-									expect(shown.slice(...select)).toMatch(/^[\d.]+$/u);
-								} else if (step.find)
-									expect(shown).toMatch(new RegExp(words(step.find), "u"));
-								else if (step.line) expect(shown).toContain(words(step.line));
-								else expect(shown).toContain(`// GUIDE: ${step.marker}`);
-							}
-							const needsRun = step?.checks.some(
-								({ kind }) => kind === "running",
-							);
-							if (step?.answer && step.file) {
-								// Untouched, the step must not pass (kD may stay 0).
-								if (id !== "tune-d") {
-									const { problems } = await h.ok("/go", { key, to: "next" });
-									expect(problems.length, id).toBeGreaterThan(0);
-								}
-								const folder = `src/main/java/frc/robot/subsystems/${vars.package}/`;
-								const path =
-									step.file === "robot"
-										? ROBOT
-										: folder + words(guide.files[step.file]?.[1] ?? "");
-								await h.write(
-									path,
-									solve(await h.text(path), step.answer, words),
-								);
-							}
-							const moved = await h.ok("/go", {
-								key,
-								to: "next",
-								skip: needsRun,
-							});
-							expect(moved.problems, id).toEqual([]);
-							active = moved.active;
-						}
-						expect(seen.includes("add-controller")).toBe(kind === "without");
-						await h.ok("/finish", { key });
-						for (const [, name] of Object.values(guide.files)) {
-							expect(
-								await h.text(
-									`src/main/java/frc/robot/subsystems/${vars.package}/${words(name)}`,
-								),
-							).not.toContain("GUIDE");
-						}
-						expect((await h.guides()).started).toEqual([]);
-						// For trying the finished code in a real build.
-						const out = Bun.env.GUIDE_TEST_OUTPUT;
-						if (out && kind === "with") {
-							for (const [, name] of Object.values(guide.files)) {
-								const path = `src/main/java/frc/robot/subsystems/${vars.package}/${words(name)}`;
-								await mkdir(dirname(join(out, path)), { recursive: true });
-								await writeFile(join(out, path), await h.text(path));
-							}
-						}
-					},
-					{ robot },
+	// Enough walks to try every choice once, each time mixed differently.
+	const walks = Math.max(1, ...guide.options.map((o) => o.choices.length));
+	for (let walk = 0; walk < walks; walk += 1) {
+		const picked = Object.fromEntries(
+			guide.options.map(({ id, choices }, index) => [
+				id,
+				choices[(walk + (walk >> 1) * index) % choices.length]?.id ?? "",
+			]),
+		);
+		const label = Object.values(picked).join(", ");
+		test(`the ${guide.title} guide works by following it (${label})`, async () => {
+			await withGuides(async (h) => {
+				let { active } = await h.ok("/start", {
+					guide: guide.id,
+					name: guide.example,
+					options: picked,
+				});
+				const cls = className(guide.example) ?? "";
+				const chosen = guide.options.map(
+					({ id, choices }) =>
+						choices.find((choice) => choice.id === picked[id])?.words ?? {},
 				);
-				// Dozens of steps, each running scripts.
-			}, 60_000);
-		}
-	});
+				const slot = guide.slots[0];
+				const vars = guideVars(
+					guide.example,
+					cls,
+					Object.assign({}, ...chosen, slot?.words, { slot: slot?.id }),
+				);
+				const words = (text: string) => fill(text, vars);
+				const folder = `src/main/java/frc/robot/subsystems/${vars.package}/`;
+				const pathOf = (key: string) =>
+					key === "robot" ? ROBOT : folder + words(guide.files[key]?.[1] ?? "");
+				for (const key of Object.keys(guide.files)) {
+					expect(await h.text(pathOf(key))).not.toMatch(/\{\{|\/\/\?/u);
+				}
+				const key = active?.key;
+				while (active && active.index < active.total - 1) {
+					const { id } = active.step;
+					const step = guide.steps.find((each) => each.id === id);
+					expect(JSON.stringify(active)).not.toContain("{{");
+					if (step?.file) {
+						const { file, line, select } = await h.jump();
+						const shown = (await h.text(file)).split("\n")[line] ?? "";
+						if (select) {
+							const [first] = step.checks;
+							expect(shown).toContain((first as { name: string }).name);
+							expect(shown.slice(...select)).toMatch(/^[\d.]+$/u);
+						} else if (step.find) {
+							expect(shown).toMatch(new RegExp(words(step.find), "u"));
+						} else if (step.line) {
+							expect(shown).toContain(words(step.line));
+						} else {
+							expect(shown).toContain(`// GUIDE: ${step.marker}`);
+						}
+					}
+					const needsRobot = step?.checks.some(({ kind }) =>
+						["running", "enabled", "controls"].includes(kind),
+					);
+					if (step?.answer && step.file) {
+						if (!step.optional) {
+							const { problems } = await h.ok("/go", { key, to: "next" });
+							expect(problems.length, id).toBeGreaterThan(0);
+						}
+						const path = pathOf(step.file);
+						await h.write(path, solve(await h.text(path), step.answer, words));
+					}
+					const moved = await h.ok("/go", {
+						key,
+						to: "next",
+						skip: needsRobot,
+					});
+					expect(moved.problems, id).toEqual([]);
+					active = moved.active;
+				}
+				await h.ok("/finish", { key });
+				for (const file of Object.keys(guide.files)) {
+					expect(await h.text(pathOf(file))).not.toContain("GUIDE");
+				}
+				expect((await h.guides()).started).toEqual([]);
+				// For trying the finished code in a real build.
+				const out = Bun.env.GUIDE_TEST_OUTPUT;
+				if (!out) return;
+				for (const file of [...Object.keys(guide.files), "robot"]) {
+					const target = join(out, `${guide.id}-${walk}`, pathOf(file));
+					await mkdir(dirname(target), { recursive: true });
+					await writeFile(target, await h.text(pathOf(file)));
+				}
+			});
+			// Dozens of steps, each running scripts.
+		}, 120_000);
+	}
 }
 
 describe("guides", () => {
 	test("starting one adds its files on a new branch on GitHub", async () => {
 		await withGuides(async (h) => {
 			const { active, notice } = await h.ok("/start", start);
-			expect(active).toMatchObject({ key, name: "Coral Arm", index: 0 });
+			expect(active).toMatchObject({ key, name: "Coral-Arm", index: 0 });
 			expect(notice).toContain("work/AdaL/coral-arm");
 			expect(await h.branches()).toContain("work/AdaL/coral-arm");
 			expect(
@@ -256,7 +263,7 @@ describe("guides", () => {
 			expect(status.active?.name).toBe("Algae arm");
 			expect(status.started).toHaveLength(2);
 			await h.ok("/go", { key, to: "here" });
-			expect((await h.guides()).active?.name).toBe("Coral Arm");
+			expect((await h.guides()).active?.name).toBe("Coral-Arm");
 		});
 	});
 
@@ -277,12 +284,10 @@ describe("guides", () => {
 	test("refuses names that can't be a class, and projects that don't fit", async () => {
 		await withGuides(async (h) => {
 			for (const name of ["5 arm", "../x", "a", "é", "$()"]) {
-				expect((await h.post("/start", { guide: "arm", name })).status).toBe(
-					400,
-				);
+				expect((await h.post("/start", { ...start, name })).status).toBe(400);
 			}
 			await rm(join(h.project, "vendordeps"), { recursive: true });
-			expect((await h.guides()).blocked).toContain("AdvantageKit");
+			expect((await h.guides()).blocked).toContain("REVLib");
 			expect((await h.post("/start", start)).status).toBe(409);
 			await rm(join(h.project, ROBOT));
 			expect((await h.guides()).blocked).toContain("robot project");
@@ -321,6 +326,51 @@ describe("guides", () => {
 		});
 	});
 
+	test("needs every answer, and a starting project with slots", async () => {
+		await withGuides(async (h) => {
+			const { motor: _, ...missing } = options;
+			for (const bad of [missing, { ...options, motor: "nope" }]) {
+				const response = await h.post("/start", { ...start, options: bad });
+				expect(response.status).toBe(400);
+			}
+			await h.write(ROBOT, "class RobotContainer {}");
+			expect((await h.guides()).blocked).toContain("SLOT");
+		});
+	});
+
+	test("a second arm gets its own place and buttons, a third is refused", async () => {
+		await withGuides(async (h) => {
+			await h.ok("/start", start);
+			await h.write(
+				ROBOT,
+				ROBOT_CODE.replace(
+					"// SLOT: arm subsystem",
+					"// SLOT: arm subsystem\n  private final CoralArm m_coralArm = new CoralArm();",
+				),
+			);
+			await h.ok("/start", { ...start, name: "Hook" });
+			const state = JSON.parse(await h.text(".guides/arm-hook.json"));
+			expect(state.vars).toMatchObject({
+				slot: "minor-arm",
+				controller: "m_driverController",
+			});
+			await h.write(
+				ROBOT,
+				ROBOT_CODE.replace(/subsystem\n/gu, "subsystem\n  private int x;\n"),
+			);
+			const third = await h.post("/start", { ...start, name: "Third" });
+			expect(await third.text()).toContain("no free place");
+		});
+	});
+
+	test("says when the code window doesn't react", async () => {
+		await withGuides(async (h) => {
+			// The first step shows no code, so there's nothing to react to.
+			expect((await h.ok("/start", start)).editorLost).toBe(false);
+			expect((await h.ok("/go", { key, to: "next" })).editorLost).toBe(true);
+		});
+	});
+
 	test("is hidden from students until it's turned on", async () => {
 		await withTeam(
 			async (h) => {
@@ -347,10 +397,46 @@ describe("guides", () => {
 });
 
 describe("checks", () => {
+	const sim = {
+		running: true,
+		outdated: false,
+		enabled: true,
+		controllerPort: 1,
+		wantedPort: 1,
+	};
+	const robot = (
+		kind: "running" | "enabled" | "controls",
+		state: Partial<typeof sim> | { controllerPort: null },
+	) =>
+		runCheck(
+			{ kind },
+			{ files: new Map(), pathOf: (f) => f, sim: { ...sim, ...state } },
+		);
+
+	test("notices when the pretend robot isn't ready", () => {
+		expect(robot("running", {})).toBeNull();
+		expect(robot("running", { running: false })).toContain("**Start**");
+		expect(robot("running", { outdated: true })).toContain("old code");
+		expect(robot("enabled", {})).toBeNull();
+		expect(robot("enabled", { enabled: false })).toContain("**Enable**");
+		expect(robot("controls", {})).toBeNull();
+		expect(robot("controls", { controllerPort: null })).toContain("Keyboard");
+		expect(robot("controls", { controllerPort: 0 })).toContain("Operator");
+	});
+
+	test("templates keep only the chosen lines", () => {
+		const text = "a\n//? n=two\nb\n//? end\n//? n=one\nc\n//? end\nd";
+		expect(choose(text, { n: "two" })).toBe("a\nb\nd");
+		expect(choose(text, { n: "one" })).toBe("a\nc\nd");
+		const inside = "//? a=1\n//? b=1\nx\n//? end\ny\n//? end\nz";
+		expect(choose(inside, { a: "1", b: "2" })).toBe("y\nz");
+		expect(choose(inside, { a: "2", b: "1" })).toBe("z");
+	});
+
 	const number = (source: string, extra = {}) =>
 		runCheck(
 			{ kind: "number", file: "f", name: "kX", min: 1, max: 100, ...extra },
-			{ files: new Map([["f", source]]), pathOf: (f) => f, running: false },
+			{ files: new Map([["f", source]]), pathOf: (f) => f, sim },
 		);
 	const canId = (mine: string, other: string) =>
 		runCheck(
@@ -361,7 +447,7 @@ describe("checks", () => {
 					["a/Other.java", other],
 				]),
 				pathOf: (f) => f,
-				running: false,
+				sim,
 			},
 		);
 

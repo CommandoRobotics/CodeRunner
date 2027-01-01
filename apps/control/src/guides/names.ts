@@ -1,21 +1,3 @@
-import { stripComments } from "./java";
-
-/** Free controller buttons, and the key that presses each in CodeRunner. */
-const BUTTONS = [
-	["leftBumper", "E"],
-	["rightBumper", "U"],
-	["povUp", "Z"],
-	["povDown", "X"],
-	["povLeft", "C"],
-	["povRight", "V"],
-	["back", "R"],
-	["start", "Y"],
-	["a", "K"],
-	["b", "L"],
-	["x", "J"],
-	["y", "I"],
-] as const;
-
 export type GuideVars = Record<string, string>;
 
 /** `coral arm 2` to `CoralArm2`, or null if it can't name a Java class. */
@@ -34,35 +16,22 @@ export function className(name: string): string | null {
 export function guideVars(
 	name: string,
 	cls: string,
-	robotContainer: string,
+	words: Record<string, string>,
 ): GuideVars {
-	const code = stripComments(robotContainer);
-	// CodeRunner's keyboard and gamepad are always controller 0.
-	const controller =
-		/\b(\w+)\s*=\s*new\s+[\w.]*CommandXboxController\(\s*0\s*\)/u.exec(
-			code,
-		)?.[1] ?? null;
-	const used = (button: string) =>
-		new RegExp(`\\b${controller}\\s*\\.\\s*${button}\\(`, "u").test(code);
-	const free = BUTTONS.filter(
-		([button]) => controller === null || !used(button),
-	);
-	// With nothing free the student reuses one, and sees the clash in the code.
-	const buttons = [...free, ...BUTTONS].slice(0, 3);
-	return {
-		title: name.toLowerCase(),
+	const vars: GuideVars = {
+		title: name
+			.trim()
+			.toLowerCase()
+			.replace(/[-_\s]+/gu, " "),
 		Class: cls,
 		package: cls.toLowerCase(),
-		name: cls.charAt(0).toLowerCase() + cls.slice(1),
-		controller: controller ?? "controller",
-		noController: controller === null ? "1" : "",
-		...Object.fromEntries(
-			buttons.flatMap(([button, key], index) => [
-				[`button${index + 1}`, button],
-				[`key${index + 1}`, key],
-			]),
-		),
+		name: `m_${cls.charAt(0).toLowerCase()}${cls.slice(1)}`,
+		...words,
 	};
+	// Words from a choice may use other words, such as how many motors.
+	return Object.fromEntries(
+		Object.entries(vars).map(([key, value]) => [key, fill(value, vars)]),
+	);
 }
 
 export function fill(text: string, vars: GuideVars): string {

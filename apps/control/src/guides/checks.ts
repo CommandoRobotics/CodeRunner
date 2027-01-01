@@ -6,15 +6,42 @@ export type CheckContext = {
 	files: ReadonlyMap<string, string>;
 	/** A guide file key to its path. */
 	pathOf: (key: string) => string;
+	sim: SimState;
+};
+
+export type SimState = {
 	running: boolean;
+	/** The run was started before the newest code change. */
+	outdated: boolean;
+	enabled: boolean;
+	/** Driver Station slot the keyboard or gamepad is standing in for. */
+	controllerPort: number | null;
+	/** The slot this guide's buttons are on. */
+	wantedPort: number;
 };
 
 /** What is wrong, in words a student can act on, or null. */
 export function runCheck(check: GuideCheck, ctx: CheckContext): string | null {
 	if (check.kind === "running") {
-		return ctx.running
+		if (!ctx.sim.running) {
+			return "The pretend robot isn't running yet. Press **Start** (or **Restart**), then wait until the **Robot Code** light is green. If the Console says `BUILD FAILED`, look there for the first line with `error:`.";
+		}
+		return ctx.sim.outdated
+			? "The pretend robot is still running your old code. Press **Restart**, then wait until the **Robot Code** light is green again."
+			: null;
+	}
+	if (check.kind === "enabled") {
+		return ctx.sim.enabled
 			? null
-			: "The simulation isn't running yet. Press Start, then wait for Robot Code to turn green.";
+			: "The robot isn't enabled. Pick **Teleop**, then press **Enable**. Every Restart turns it off again.";
+	}
+	if (check.kind === "controls") {
+		if (ctx.sim.controllerPort === null) {
+			return "No controller is chosen yet. In the **Controls** tab, click **Keyboard**.";
+		}
+		return ctx.sim.controllerPort === ctx.sim.wantedPort
+			? null
+			: `The keyboard is standing in for the other controller. In the **Controls** tab, change it to **${ctx.sim.wantedPort === 0 ? "Driver" : "Operator"}**.`;
 	}
 	const path = ctx.pathOf(check.file);
 	const source = ctx.files.get(path);
@@ -95,6 +122,8 @@ function round(value: number): number {
 	return Number(value.toPrecision(6));
 }
 
+const ID_CONSTANT = /\b(\w*CanId)\s*=\s*(\d+)\s*;/giu;
+
 function checkCanId(
 	name: string,
 	path: string,
@@ -108,12 +137,18 @@ function checkCanId(
 	const id = result.value;
 	if (id < 1 || id > 62) {
 		return id === 0
-			? `\`${name}\` is still 0, which is what a new SPARK MAX has before it's given an ID.`
+			? `\`${name}\` is still 0, which is what a new motor controller has before it's given a number.`
 			: "CAN IDs go from 1 to 62.";
+	}
+	const inThisFile = [...stripComments(source).matchAll(ID_CONSTANT)].some(
+		([, otherName, value]) => otherName !== name && Number(value) === id,
+	);
+	if (inThisFile) {
+		return `You've already used ID ${id} in this file. Every motor controller needs its own number.`;
 	}
 	for (const [other, text] of files) {
 		if (other !== path && sparkIds(text).has(id)) {
-			return `\`${other.split("/").at(-1)}\` already uses ID ${id}. Two SPARKs can't share one.`;
+			return `\`${other.split("/").at(-1)}\` already uses ID ${id}. Every motor controller needs its own number.`;
 		}
 	}
 	return null;
@@ -131,7 +166,7 @@ function sparkIds(source: string): Set<number> {
 	)) {
 		ids.add(Number(match[1]));
 	}
-	for (const match of code.matchAll(/\b(\w*CanId)\s*=\s*(\d+)\s*;/giu)) {
+	for (const match of code.matchAll(ID_CONSTANT)) {
 		if (
 			!/coder|encoder|pigeon|gyro|imu|talon|canivore/iu.test(match[1] ?? "")
 		) {

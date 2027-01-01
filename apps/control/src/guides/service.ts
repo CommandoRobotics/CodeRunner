@@ -10,11 +10,11 @@ import {
 import { getLogger } from "../logging";
 import type { AuthContext } from "../storage";
 import type { TeamSave } from "../team-save";
-import { runCheck } from "./checks";
-import type { GuideDefinition } from "./definition";
+import { runCheck, type SimState } from "./checks";
+import { choose, type GuideDefinition } from "./definition";
 import { GuideError } from "./errors";
 import { className, fill, type GuideVars, guideVars } from "./names";
-import { type GuideWorkspace, JUMP_FILE, type ProjectFiles } from "./workspace";
+import { type GuideWorkspace, NEWEST, type ProjectFiles } from "./workspace";
 
 const log = getLogger("guides");
 const ROBOT = "src/main/java/frc/robot/RobotContainer.java";
@@ -35,10 +35,18 @@ export type GuidesDeps = {
 	audience: "off" | "admin" | "all";
 	workspace: GuideWorkspace;
 	isImporting: (id: WorkspaceId) => boolean;
-	isSimRunning: (id: WorkspaceId) => boolean;
+	/** `startedAt` is in milliseconds. */
+	simState: (id: WorkspaceId) => Pick<
+		SimState,
+		"running" | "enabled" | "controllerPort"
+	> & {
+		startedAt: number | null;
+	};
 	teamSave: TeamSave | null;
 	/** How many times to look for the editor's answer, 0.2 seconds apart. */
 	saveTries?: number | undefined;
+	/** The same, for showing a line. */
+	showTries?: number | undefined;
 };
 
 export class Guides {
@@ -56,12 +64,25 @@ export class Guides {
 		const { id } = auth.workspace;
 		const ready: Extract<GuidesStatus, { state: "ready" }> = {
 			state: "ready",
-			guides: guides.map(({ id, title, description, example }) => ({
-				id,
-				title,
-				description,
-				example,
-			})),
+			guides: guides.map(
+				({ id, title, description, example, needs, options }) => ({
+					id,
+					title,
+					description,
+					example,
+					needs,
+					options: options.map((option) => ({
+						id: option.id,
+						label: option.label,
+						help: option.help ?? null,
+						choices: option.choices.map(({ id, label, note }) => ({
+							id,
+							label,
+							note: note ?? null,
+						})),
+					})),
+				}),
+			),
 			blocked: null,
 			started: [],
 			active: null,
@@ -86,21 +107,29 @@ export class Guides {
 		};
 	}
 
-	start(auth: AuthContext, guideId: string, name: string): Promise<Result> {
+	start(
+		auth: AuthContext,
+		guideId: string,
+		name: string,
+		choices: Record<string, string> = {},
+	): Promise<Result> {
 		return this.exclusive(auth, async (id) => {
 			const guide = this.deps.guides.find((each) => each.id === guideId);
 			if (!guide) throw new GuideError("That guide doesn't exist.", 404);
 			const cls = className(name);
 			if (!cls) {
 				throw new GuideError(
-					"Start the name with a letter, and use only letters, numbers, and spaces.",
+					"Start the name with a letter, and use only letters, numbers, and dashes.",
 					400,
 				);
 			}
 			const files = await this.deps.workspace.read(id);
 			const blocked = blockedReason(files);
 			if (blocked) throw new GuideError(blocked);
-			const vars = guideVars(name, cls, files.get(ROBOT) ?? "");
+			const vars = guideVars(name, cls, {
+				...chosenWords(guide, choices),
+				...freeSlot(guide, files.get(ROBOT) ?? ""),
+			});
 			const folder = `src/main/java/frc/robot/subsystems/${vars.package}/`;
 			const taken = [...files.keys()].some(
 				(path) =>
@@ -125,7 +154,7 @@ export class Guides {
 				...Object.entries(guide.files).map(
 					([file, [, target]]): [string, string] => [
 						folder + fill(target, vars),
-						fill(guide.templates[file] ?? "", vars),
+						fill(choose(guide.templates[file] ?? "", vars), vars),
 					],
 				),
 				[statePath(key), serialize(state)],
@@ -135,8 +164,8 @@ export class Guides {
 			await this.closeOthers(id, files, key);
 			const notice = await this.saveBranch(auth, name);
 			const loaded = { key, state, guide, steps, index: 0 };
-			await this.jump(id, loaded, new Map([...files, ...added]));
-			return { active: view(loaded), problems: [], notice };
+			const shown = await this.jump(id, loaded, new Map([...files, ...added]));
+			return { ...result(loaded), notice, editorLost: !shown };
 		});
 	}
 
@@ -159,7 +188,7 @@ export class Guides {
 					problems = this.problems(id, current, files);
 				}
 				if (problems.length > 0) {
-					return { active: view(current), problems, notice: null };
+					return { ...result(current), problems };
 				}
 			}
 			const last = current.steps.length - 1;
@@ -173,8 +202,8 @@ export class Guides {
 				);
 				await this.closeOthers(id, files, key);
 			}
-			await this.jump(id, moved, files);
-			return { active: view(moved), problems: [], notice: null };
+			const shown = await this.jump(id, moved, files);
+			return { ...result(moved), editorLost: !shown };
 		});
 	}
 
@@ -186,7 +215,7 @@ export class Guides {
 				id,
 				new Map([[statePath(key), serialize({ ...state, open: false })]]),
 			);
-			return { active: null, problems: [], notice: null };
+			return CLOSED;
 		});
 	}
 
@@ -205,7 +234,7 @@ export class Guides {
 			}
 			if (cleaned.size > 0) await this.deps.workspace.replace(id, cleaned);
 			await this.deps.workspace.remove(id, statePath(key));
-			return { active: null, problems: [], notice: null };
+			return CLOSED;
 		});
 	}
 
@@ -245,12 +274,19 @@ export class Guides {
 		files: ProjectFiles,
 	): string[] {
 		const checks = steps[index]?.checks ?? [];
+		const { startedAt, ...state_ } = this.deps.simState(id);
+		const newest = Number(files.get(NEWEST) ?? 0) * 1_000;
+		const sim: SimState = {
+			...state_,
+			outdated: startedAt !== null && newest > startedAt,
+			wantedPort: Number(state.vars.port ?? 0),
+		};
 		return checks.flatMap(
 			(check) =>
 				runCheck(check, {
 					files,
 					pathOf: (file) => pathOf(guide, state.vars, file),
-					running: this.deps.isSimRunning(id),
+					sim,
 				}) ?? [],
 		);
 	}
@@ -332,35 +368,74 @@ export class Guides {
 		}
 	}
 
+	/** False if the code window didn't react. */
 	private async jump(
 		id: WorkspaceId,
 		{ guide, state, steps, index }: Loaded,
 		files: ProjectFiles,
-	): Promise<void> {
+	): Promise<boolean> {
 		const step = steps[index];
-		if (!step?.file) return;
+		if (!step?.file) return true;
 		const path = pathOf(guide, state.vars, step.file);
-		const target = jumpTarget(step, files.get(path) ?? "");
 		this.jumps += 1;
 		try {
-			await this.deps.workspace.replace(
+			return await this.deps.workspace.jump(
 				id,
-				new Map([
-					[
-						JUMP_FILE,
-						JSON.stringify({
-							id: `${Date.now()}-${this.jumps}`,
-							file: path,
-							...target,
-						}),
-					],
-				]),
+				`${Date.now()}-${this.jumps}`,
+				{ file: path, ...jumpTarget(step, files.get(path) ?? "") },
+				this.deps.showTries ?? 20,
 			);
 		} catch (err) {
 			// The panel still names the file, so the student can open it.
 			log.warn("guide jump failed", { workspaceId: id, err });
+			return false;
 		}
 	}
+}
+
+const CLOSED: Result = {
+	active: null,
+	problems: [],
+	notice: null,
+	editorLost: false,
+};
+
+function result(loaded: Loaded): Result {
+	return { ...CLOSED, active: view(loaded) };
+}
+
+/** The words of each choice on the setup form, and the choices themselves. */
+function chosenWords(
+	guide: GuideDefinition,
+	choices: Record<string, string>,
+): Record<string, string> {
+	const words: Record<string, string> = {};
+	for (const option of guide.options) {
+		const picked = option.choices.find(({ id }) => id === choices[option.id]);
+		if (!picked) {
+			throw new GuideError(`Choose an answer for "${option.label}".`, 400);
+		}
+		Object.assign(words, picked.words, { [option.id]: picked.id });
+	}
+	return words;
+}
+
+/** The first of the guide's places in RobotContainer with nothing in it yet. */
+function freeSlot(
+	guide: GuideDefinition,
+	robot: string,
+): Record<string, string> {
+	const lines = robot.split("\n").map((line) => line.trim());
+	for (const { id, words } of guide.slots) {
+		const at = lines.indexOf(`// SLOT: ${id} subsystem`);
+		const next = lines.slice(at + 1).find((line) => line !== "") ?? "";
+		if (at >= 0 && /^(?:\/\/|\/\*|public RobotContainer)/u.test(next)) {
+			return { ...words, slot: id };
+		}
+	}
+	throw new GuideError(
+		`There's no free place left for another ${guide.title.toLowerCase()} in RobotContainer. Ask a mentor to add one.`,
+	);
 }
 
 /**
@@ -412,14 +487,11 @@ function blockedReason(files: ProjectFiles): string | null {
 	if (!files.has(ROBOT)) {
 		return "Open your team's robot project first. Guides add to it.";
 	}
-	const missing = ["AdvantageKit", "REVLib"].find(
-		(library) =>
-			![...files.keys()].some((path) =>
-				path.startsWith(`vendordeps/${library}`),
-			),
-	);
-	if (missing) {
-		return `Guides need the ${missing} library, which this project doesn't have.`;
+	if (!files.get(ROBOT)?.includes("// SLOT: ")) {
+		return "Guides need a project made from the team's 2026 starting project. Its RobotContainer has SLOT lines that say where each part goes.";
+	}
+	if (![...files.keys()].some((path) => path.startsWith("vendordeps/REVLib"))) {
+		return "Guides need the REVLib library, which this project doesn't have.";
 	}
 	return null;
 }
@@ -431,7 +503,11 @@ function stepsFor(guide: GuideDefinition, vars: GuideVars): StepDefinition[] {
 			section = step.section ?? section;
 			return { ...fillStep(step, vars), section };
 		})
-		.filter((step) => !step.when || vars[step.when]);
+		.filter((step) =>
+			Object.entries(step.when ?? {}).every(
+				([option, choice]) => vars[option] === choice,
+			),
+		);
 }
 
 /** Fills the `{{words}}` in every piece of text in a step. */
@@ -479,6 +555,7 @@ function view({ key, state, guide, steps, index }: Loaded): ActiveGuide {
 			title: step.title,
 			type: step.type,
 			text: step.text,
+			action: step.action,
 			show: step.show ?? null,
 			hint: step.hint ?? null,
 			warning: step.warning ?? null,
