@@ -1,4 +1,4 @@
-/** Written by the control plane when a guide step points at code (decision 102). */
+/** Written by the control plane when a guide step points at code (decision 103). */
 export type GuideJump = {
 	id: string;
 	file: string;

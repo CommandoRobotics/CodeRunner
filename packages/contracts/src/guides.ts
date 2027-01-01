@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Step-by-step guides that add a subsystem to the open project (decision 102). */
+/** Step-by-step guides that add a subsystem to the open project (decision 103). */
 export const guideStepTypeSchema = z.enum([
 	"read",
 	"fill",

@@ -1,4 +1,4 @@
-# 102 — Guides
+# 103 — Guides
 
 Step-by-step help for adding a subsystem to the open project, with no AI. The
 student writes the code; the guide points at the place, shows less and less, and
@@ -38,9 +38,6 @@ workspace. Guides add to it.
 
 ## Also here
 
-- `ScopePane` shrinks AdvantageScope below 800 by 400 pixels, where it would show
-  only "Not enough space". Done in the shell because patching AdvantageScope
-  needs a 30-minute compile.
 - The extension closes VSCodium's empty chat panel once per workspace.
 
 ## Limits
