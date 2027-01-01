@@ -181,8 +181,9 @@ export class Guides {
 			const current = this.find(files, key);
 			if (to === "next" && !skip) {
 				let problems = this.problems(id, current, files);
-				if (problems.length > 0) {
-					// The editor may not have written the latest typing to disk yet.
+				// The editor may not have written the latest typing to disk yet. Ask
+				// twice, because one busy with an earlier save can answer too soon.
+				for (let asked = 0; asked < 2 && problems.length > 0; asked += 1) {
 					await this.deps.workspace.saveEditor(id, this.deps.saveTries ?? 25);
 					files = await this.deps.workspace.read(id);
 					problems = this.problems(id, current, files);

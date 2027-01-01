@@ -50,7 +50,7 @@ export function parseGitHubUrl(rawUrl: string): ParsedImportUrl {
 	const tree = /^(.+?)\/tree\/([A-Za-z0-9_][A-Za-z0-9._/-]*?)\/?$/u.exec(url);
 	const branch = tree?.[2] ?? null;
 	const simpleMatch = GITHUB_HTTPS_RE.exec(tree?.[1] ?? url);
-	if (simpleMatch) {
+	if (simpleMatch && !branch?.includes("..")) {
 		const owner = simpleMatch[1]!;
 		const repo = simpleMatch[2]!;
 		return {

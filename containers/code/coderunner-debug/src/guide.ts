@@ -46,7 +46,8 @@ export function watchGuideJumps(
 					: new vscode.Range(end, end),
 			});
 			editor.revealRange(
-				line.range,
+				// On a small screen the value can be past the right edge.
+				jump.select ? editor.selection : line.range,
 				vscode.TextEditorRevealType.InCenterIfOutsideViewport,
 			);
 			for (const other of vscode.window.visibleTextEditors) {

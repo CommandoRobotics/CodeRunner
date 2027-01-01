@@ -945,7 +945,7 @@
 			"text": [
 				"The robot sends out lots of values. Let's find the ones from your arm."
 			],
-			"action": "In AdvantageScope's search box, type `Planned Angle`, then click the result with `{{Class}}` in it.",
+			"action": "In AdvantageScope's search box, type `Planned Angle`, then click the result that ends in `{{Class}}/Planned Angle`.",
 			"done": "I see a list with Drawing in it"
 		},
 		{
@@ -1041,11 +1041,11 @@
 			"title": "Find kG: hold against gravity",
 			"type": "do",
 			"text": [
-				"Watch the orange line. Right now nothing holds the arm up, so it lies at its lowest angle.",
+				"Click the **Mechanism** tab and watch the orange line. Right now nothing holds the arm up, so it lies at its lowest angle.",
 				"Raise `kG` a little at a time: `0.1`, `0.2`, `0.3`, and so on. Press Enter after each number. Stop when the arm starts to lift by itself. Then go back down by `0.05`, so it stays where it is."
 			],
 			"action": "Change `kG` in AdvantageScope until the arm only just stays up by itself.",
-			"hint": "Too low: the arm sinks or doesn't move. Too high: it floats up. If nothing happens even at 2.0, check that the robot is still enabled.",
+			"hint": "Too low: the arm sinks or doesn't move. Too high: it floats up. A heavy arm can need 2 or more. If nothing ever happens, check that the robot is still enabled.",
 			"done": "I found a number that holds it"
 		},
 		{
@@ -1130,14 +1130,12 @@
 			"title": "Move the arm",
 			"type": "do",
 			"text": [
-				"Time to press your buttons! On the keyboard:",
-				"**{{key1}}** is the {{label1}} button: stow",
-				"**{{key2}}** is the {{label2}} button: intake",
-				"**{{key3}}** is the {{label3}} button: score",
-				"The `Planned Angle` line should move to a new angle each time. `Actual Angle` should follow it, but not perfectly yet."
+				"Click the **Line Graph** tab. Then click the **controller picture** at the bottom right, so that your keys go to the robot. It says **Keys active** when they do.",
+				"**{{key1}}** is {{label1}}: stow.   **{{key2}}** is {{label2}}: intake.   **{{key3}}** is {{label3}}: score.",
+				"`Planned Angle` should move to a new angle each time. `Actual Angle` should follow it, but not perfectly yet."
 			],
 			"action": "Press **{{key1}}**, **{{key2}}** and **{{key3}}**, one at a time, and watch the arm.",
-			"hint": "Nothing moves? First click an empty part of the Driver Station, so it hears your keys. Then check that the robot is enabled and the **Robot Code** light is green.",
+			"hint": "Nothing moves? If it says **Focus lost**, click the controller picture again. Then check that the robot is enabled and the **Robot Code** light is green.",
 			"done": "The arm moves when I press keys"
 		},
 		{
@@ -1146,7 +1144,7 @@
 			"type": "do",
 			"text": [
 				"`kP` pushes harder the further the arm is from where it should be. Try these numbers in AdvantageScope, one at a time: `0.05`, `0.1`, `0.2`, `0.4`, `0.8`.",
-				"After each new number, press your keys to move the arm, and look at the graph. Stop when `Actual Angle` stays within about 2 degrees of `Planned Angle` while the arm moves. It doesn't have to be perfect."
+				"After each new number, click the controller picture, press your keys to move the arm, and look at the graph. Stop when `Actual Angle` stays within about 2 degrees of `Planned Angle` while the arm moves. It doesn't have to be perfect."
 			],
 			"action": "Try each number for `kP` until the two lines stay within about 2 degrees.",
 			"hint": "Too low: the arm lags behind, or stops short. Too high: it shakes. If it shakes, go back to the number before.",
@@ -1216,9 +1214,9 @@
 			"title": "One last restart",
 			"type": "do",
 			"text": [
-				"Let's make sure the numbers you saved work on their own, without AdvantageScope's help."
+				"Let's make sure the numbers you saved work on their own, without AdvantageScope's help. While the slider icon is on, AdvantageScope's numbers win over the ones in your code."
 			],
-			"action": "Press **Restart**, wait until the **Robot Code** light is green, then press **Check and go on**.",
+			"action": "Click the **slider icon** to turn it off. Press **Restart**, wait until the **Robot Code** light is green, then press **Check and go on**.",
 			"hint": "The **Console** tab shows `BUILD FAILED` if something's wrong with the code.",
 			"checks": [
 				{
@@ -1233,7 +1231,7 @@
 			"text": [
 				"The arm should reach all three angles, stop cleanly and stay there, with the two lines close together."
 			],
-			"action": "Enable the robot, then press **{{key1}}**, **{{key2}}** and **{{key3}}** again.",
+			"action": "Enable the robot, click the controller picture, then press **{{key1}}**, **{{key2}}** and **{{key3}}** again.",
 			"done": "It reaches all three"
 		},
 		{

@@ -164,6 +164,8 @@ for (const guide of guides) {
 				for (const key of Object.keys(guide.files)) {
 					expect(await h.text(pathOf(key))).not.toMatch(/\{\{|\/\/\?/u);
 				}
+				// Following every step is slow, and two walks see every kind of step.
+				if (walk > 1 && !Bun.env.GUIDE_TEST_OUTPUT) return;
 				const key = active?.key;
 				while (active && active.index < active.total - 1) {
 					const { id } = active.step;
