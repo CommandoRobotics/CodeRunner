@@ -1,4 +1,4 @@
-# 101 — Shrink AdvantageScope to fit small screens
+# 102 — Shrink AdvantageScope to fit small screens
 
 ## Decision
 
