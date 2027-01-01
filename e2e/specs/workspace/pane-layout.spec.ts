@@ -217,3 +217,50 @@ test("narrow screens switch upper panes and recover the desktop split", async ({
 	await expect(page.locator("#ide-scope")).toBeVisible();
 	expect(Math.abs((await editor.boundingBox())!.width - width)).toBeLessThan(3);
 });
+
+test("AdvantageScope gets the window it needs on a small Chromebook screen", async ({
+	page,
+	app,
+	runtime,
+	fakeVscode,
+	fakeHalsim,
+}) => {
+	const { user } = await loginAs(page, app, { name: "Scope fit" });
+	const workspace = app.storage.findWorkspaceBySlug(user.slug as never)!;
+	await seedWorkspaceProject(workspace.project_path);
+	seedRuntimeRunning({
+		runtime,
+		workspaceId: workspace.id,
+		fakeVscode,
+		fakeHalsim,
+	});
+	await page.setViewportSize({ width: 1366, height: 650 });
+	await page.goto(`/u/${user.slug}/`);
+
+	const pane = page.locator("#ide-scope");
+	const frame = page.locator('iframe[data-pane="scope"]');
+	await expect(frame).toBeVisible();
+	const windowSize = () =>
+		frame.evaluate((element) => {
+			const view = (element as HTMLIFrameElement).contentWindow!;
+			return [view.innerWidth, view.innerHeight];
+		});
+
+	// AdvantageScope hides itself below 800 x 400.
+	await expect.poll(async () => (await windowSize())[0]).toBeGreaterThan(799);
+	expect((await windowSize())[1]).toBeGreaterThan(399);
+	// Shrunk to fill the pane: nothing cut off, no gap.
+	const paneBox = (await pane.boundingBox())!;
+	const frameBox = (await frame.boundingBox())!;
+	expect(paneBox.width).toBeLessThan(800);
+	expect(Math.abs(frameBox.width - paneBox.width)).toBeLessThan(3);
+	expect(Math.abs(frameBox.height - paneBox.height)).toBeLessThan(3);
+
+	// A wide screen shows it at full size.
+	await page.setViewportSize({ width: 1920, height: 1000 });
+	await expect
+		.poll(() =>
+			frame.evaluate((element) => getComputedStyle(element).transform),
+		)
+		.toBe("none");
+});
