@@ -13,6 +13,8 @@ const ready: TeamSaveStatus = {
 	needsBranch: true,
 	unsaved: true,
 	lastSavedAt: null,
+	lastAutosavedAt: null,
+	warning: null,
 };
 
 function serve(status: TeamSaveStatus, post?: () => Response) {

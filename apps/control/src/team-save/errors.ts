@@ -8,3 +8,6 @@ export class TeamSaveError extends Error {
 		this.name = "TeamSaveError";
 	}
 }
+
+/** The project has no GitHub home, such as a lesson; nothing went wrong. */
+export class NotTeamProjectError extends TeamSaveError {}

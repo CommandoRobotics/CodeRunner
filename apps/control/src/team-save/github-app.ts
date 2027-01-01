@@ -41,6 +41,7 @@ export class GitHubApp {
 	>();
 	private readonly tokens = new Map<string, { token: string; until: number }>();
 	private readonly logins = new Map<string, string>();
+	private repos: { list: RepoRef[]; until: number } | null = null;
 
 	constructor(
 		private readonly appId: string,
@@ -52,6 +53,39 @@ export class GitHubApp {
 	/** Whether the app is installed on the repo, i.e. whether it can be saved. */
 	async isInstalled(repo: RepoRef): Promise<boolean> {
 		return (await this.installationId(repo)) !== null;
+	}
+
+	/** Every repo the app is installed on: where a student's work can be. */
+	async installedRepos(): Promise<RepoRef[]> {
+		if (this.repos && this.repos.until > this.now()) return this.repos.list;
+		const jwt = await this.jwt();
+		const response = await this.request("/app/installations?per_page=100", jwt);
+		if (!response.ok) throw await this.failure(response);
+		const list: RepoRef[] = [];
+		for (const { id } of (await response.json()) as Array<{ id: number }>) {
+			const token = await this.request(
+				`/app/installations/${id}/access_tokens`,
+				jwt,
+				{
+					method: "POST",
+					body: JSON.stringify({ permissions: { metadata: "read" } }),
+				},
+			);
+			if (!token.ok) throw await this.failure(token);
+			const repos = await this.request(
+				"/installation/repositories?per_page=100",
+				((await token.json()) as { token: string }).token,
+			);
+			if (!repos.ok) throw await this.failure(repos);
+			const { repositories } = (await repos.json()) as {
+				repositories: Array<{ name: string; owner: { login: string } }>;
+			};
+			for (const { name, owner } of repositories) {
+				list.push({ owner: owner.login, repo: name });
+			}
+		}
+		this.repos = { list, until: this.now() + NOT_INSTALLED_TTL_MS };
+		return list;
 	}
 
 	/** Token for this one repo that can only read and write its contents. */

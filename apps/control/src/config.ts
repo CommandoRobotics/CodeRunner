@@ -64,6 +64,8 @@ export type ControlConfig = {
 	teamGithubAppKeyFile: string;
 	/** Who sees the Save button. */
 	teamSave: "off" | "admin" | "all";
+	/** How often unsaved work is autosaved; 0 turns autosave off. */
+	teamAutosaveSeconds: number;
 };
 
 export type ControlConfigInput = Partial<
@@ -78,6 +80,7 @@ export type ControlConfigInput = Partial<
 		| "adminEmails"
 		| "gradleCachePruneDays"
 		| "teamSave"
+		| "teamAutosaveSeconds"
 	>
 > & {
 	simPortRange?: PortRange | string;
@@ -93,6 +96,7 @@ export type ControlConfigInput = Partial<
 	containerAutoStart?: boolean | string;
 	adminEmails?: string[] | string;
 	teamSave?: string;
+	teamAutosaveSeconds?: number | string;
 };
 
 function parseLogLevelOrThrow(value: string | LogLevel | undefined): LogLevel {
@@ -489,5 +493,10 @@ export function loadControlConfig(
 					resolve(dataDir, "github-app.pem")),
 		),
 		teamSave: parseTeamSave(input.teamSave ?? Bun.env.TEAM_SAVE),
+		teamAutosaveSeconds: parseNonNegativeInteger(
+			input.teamAutosaveSeconds ?? Bun.env.TEAM_AUTOSAVE_SECONDS,
+			120,
+			"TEAM_AUTOSAVE_SECONDS",
+		),
 	};
 }
