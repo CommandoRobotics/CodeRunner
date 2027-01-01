@@ -1,0 +1,694 @@
+{
+	"id": "arm",
+	"title": "Arm",
+	"description": "One motor that swings an arm to set angles. Adds the code, runs it in the simulator, and tunes it.",
+	"example": "Coral Arm",
+	"files": {
+		"constants": ["Constants.java", "{{Class}}Constants.java"],
+		"io": ["IO.java", "{{Class}}IO.java"],
+		"spark": ["IOSpark.java", "{{Class}}IOSpark.java"],
+		"sim": ["IOSim.java", "{{Class}}IOSim.java"],
+		"subsystem": ["Subsystem.java", "{{Class}}.java"]
+	},
+	"steps": [
+		{
+			"id": "welcome",
+			"section": "Describe the arm",
+			"title": "What was added",
+			"type": "read",
+			"file": "constants",
+			"marker": "motor-id",
+			"text": [
+				"Five new files are in your project. `{{Class}}Constants` holds the numbers, `{{Class}}` decides what to do, and the three `IO` files talk to the real motor or a pretend one.",
+				"You'll need: the motor's CAN ID, the gear ratio, and the arm's length and weight. Guess if the arm isn't built yet. You can change them later."
+			]
+		},
+		{
+			"id": "motor-id",
+			"title": "Motor CAN ID",
+			"type": "fill",
+			"file": "constants",
+			"marker": "motor-id",
+			"text": [
+				"Every motor controller has its own number. The `0` is already selected, so just type the ID of the arm's SPARK MAX."
+			],
+			"hint": "The ID should be on a label on the SPARK MAX. If not, REV Hardware Client shows it.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kMotorCanId"
+				}
+			],
+			"answer": {
+				"kMotorCanId": "41"
+			}
+		},
+		{
+			"id": "gear-ratio",
+			"title": "Gear ratio",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gear-ratio",
+			"text": [
+				"How many times does the motor turn for one full turn of the arm? You can let the code do the math: `5.0 * 4.0 * 60.0 / 18.0` is a 5:1 and a 4:1 gearbox, then an 18-tooth sprocket driving a 60-tooth one."
+			],
+			"hint": "Use decimals (`60.0`, not `60`). Java drops the remainder when it divides whole numbers, so `150 / 7` gives 21, not 21.43.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kGearRatio",
+					"min": 1,
+					"max": 1000
+				}
+			],
+			"answer": {
+				"kGearRatio": "5.0 * 5.0 * 4.0"
+			}
+		},
+		{
+			"id": "arm-size",
+			"title": "Length and weight",
+			"type": "fill",
+			"file": "constants",
+			"marker": "arm-size",
+			"text": [
+				"Fill in both numbers. The simulator uses them for gravity, and the drawing uses the length. Count everything that swings, including what's on the end."
+			],
+			"hint": "The CAD model can tell you both. A rough guess is fine for now.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kArmLengthInches",
+					"min": 2,
+					"max": 80
+				},
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kArmWeightPounds",
+					"min": 0.2,
+					"max": 60
+				}
+			],
+			"answer": {
+				"kArmLengthInches": "24.0",
+				"kArmWeightPounds": "10.0"
+			}
+		},
+		{
+			"id": "limits",
+			"title": "How far it can move",
+			"type": "fill",
+			"file": "constants",
+			"marker": "limits",
+			"text": [
+				"Straight out is 0, straight up is 90, and below horizontal is negative. Set the lowest and highest angles, a few degrees before the arm hits anything."
+			],
+			"hint": "An arm that goes from just below horizontal to a bit past straight up might use `-20.0` and `100.0`.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kMinAngleDeg",
+					"min": -180,
+					"max": 180
+				},
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kMaxAngleDeg",
+					"min": -180,
+					"max": 270,
+					"above": "kMinAngleDeg"
+				}
+			],
+			"answer": {
+				"kMinAngleDeg": "-20.0",
+				"kMaxAngleDeg": "100.0"
+			}
+		},
+		{
+			"id": "start-angle",
+			"title": "Where it starts",
+			"type": "fill",
+			"file": "constants",
+			"marker": "start-angle",
+			"text": [
+				"The motor can only count turns, so it has to be told where the arm is when the robot switches on. Type that angle. Then delete `// not set`."
+			],
+			"hint": "Arms usually rest on something when the power is off. That's the angle to use.",
+			"warning": "If the arm isn't at this angle at power-on, every other angle is wrong and the limits won't protect it.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kStartAngleDeg",
+					"min": -180,
+					"max": 270,
+					"atLeast": "kMinAngleDeg",
+					"atMost": "kMaxAngleDeg"
+				},
+				{
+					"kind": "gone",
+					"file": "constants",
+					"pattern": "kStartAngleDeg = .*// not set",
+					"message": "Delete `// not set` at the end of the line once the number is right."
+				}
+			],
+			"answer": {
+				"kStartAngleDeg": "-20.0",
+				"remove": "(?<=kStartAngleDeg = [^;]{1,20};) // not set"
+			}
+		},
+		{
+			"id": "stow-angle",
+			"section": "Write some code",
+			"title": "First position",
+			"type": "fill",
+			"file": "constants",
+			"marker": "positions",
+			"text": [
+				"Next, the positions the arm moves to. The line for the first one is written. Type the angle that tucks the arm in for driving. Then delete `// not set`."
+			],
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kStowAngleDeg",
+					"min": -180,
+					"max": 270,
+					"atLeast": "kMinAngleDeg",
+					"atMost": "kMaxAngleDeg"
+				},
+				{
+					"kind": "gone",
+					"file": "constants",
+					"pattern": "kStowAngleDeg = .*// not set",
+					"message": "Delete `// not set` at the end of the line once the number is right."
+				}
+			],
+			"answer": {
+				"kStowAngleDeg": "90.0",
+				"remove": "(?<=kStowAngleDeg = [^;]{1,20};) // not set"
+			}
+		},
+		{
+			"id": "intake-angle",
+			"title": "Second position",
+			"type": "repeat",
+			"file": "constants",
+			"marker": "positions",
+			"line": "kStowAngleDeg",
+			"text": [
+				"Under the stow line, add one for picking up a game piece. Copy the line above or type this, then put in your angle."
+			],
+			"show": "public static final double kIntakeAngleDeg = 0.0;",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kIntakeAngleDeg",
+					"min": -180,
+					"max": 270,
+					"atLeast": "kMinAngleDeg",
+					"atMost": "kMaxAngleDeg",
+					"differs": "kStowAngleDeg"
+				}
+			],
+			"answer": {
+				"insert": "public static final double kIntakeAngleDeg = -10.0;",
+				"after": "kStowAngleDeg = [^;]*;"
+			}
+		},
+		{
+			"id": "score-angle",
+			"title": "Third position, on your own",
+			"type": "write",
+			"file": "constants",
+			"marker": "positions",
+			"line": "kIntakeAngleDeg",
+			"text": ["Now write the line for scoring. Name it `kScoreAngleDeg`."],
+			"hint": "It's the same as the last line except for the name and the number.",
+			"show": "public static final double kScoreAngleDeg = 45.0;",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kScoreAngleDeg",
+					"min": -180,
+					"max": 270,
+					"atLeast": "kMinAngleDeg",
+					"atMost": "kMaxAngleDeg"
+				}
+			],
+			"answer": {
+				"insert": "public static final double kScoreAngleDeg = 45.0;",
+				"after": "kIntakeAngleDeg = [^;]*;"
+			}
+		},
+		{
+			"id": "intake-command",
+			"title": "Make it move to intake",
+			"type": "repeat",
+			"file": "subsystem",
+			"marker": "commands",
+			"line": "stow()",
+			"text": [
+				"A command is something a button can run. `stow()` is written. Add this below its closing `}`."
+			],
+			"show": "public Command intake() {\n  return goTo(kIntakeAngleDeg);\n}",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "subsystem",
+					"any": ["public Command intake() { return goTo(kIntakeAngleDeg); }"],
+					"message": "No `intake()` command that goes to `kIntakeAngleDeg` yet. Check the spelling, and that the `{` and `}` match."
+				}
+			],
+			"answer": {
+				"insert": "public Command intake() {\n  return goTo(kIntakeAngleDeg);\n}",
+				"after": "goTo\\(kStowAngleDeg\\);\\s*\\}"
+			}
+		},
+		{
+			"id": "score-command",
+			"title": "Make it move to score",
+			"type": "write",
+			"file": "subsystem",
+			"marker": "commands",
+			"line": "intake()",
+			"text": ["Write a `score()` command that goes to your scoring angle."],
+			"hint": "Three lines, just like `intake()`. Two words change.",
+			"show": "public Command score() {\n  return goTo(kScoreAngleDeg);\n}",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "subsystem",
+					"any": ["public Command score() { return goTo(kScoreAngleDeg); }"],
+					"message": "No `score()` command that goes to `kScoreAngleDeg` yet. Check the spelling, and that the `{` and `}` match."
+				}
+			],
+			"answer": {
+				"insert": "public Command score() {\n  return goTo(kScoreAngleDeg);\n}",
+				"after": "goTo\\(kIntakeAngleDeg\\);\\s*\\}"
+			}
+		},
+		{
+			"id": "apply-current-limit",
+			"section": "Protect the motor",
+			"title": "Turn on the current limit",
+			"type": "uncomment",
+			"file": "spark",
+			"marker": "apply-current-limit",
+			"text": [
+				"A jammed motor burns out in seconds unless its current is limited. The line is ready but switched off. Delete the `//` in front of `config.smartCurrentLimit`."
+			],
+			"hint": "With the cursor on the line, Ctrl+/ does the same thing.",
+			"show": "config.smartCurrentLimit(kCurrentLimitAmps);",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "spark",
+					"any": ["config.smartCurrentLimit(kCurrentLimitAmps);"],
+					"message": "That line is still a comment. Delete the `//` at its start."
+				}
+			],
+			"answer": {
+				"uncomment": "config.smartCurrentLimit(kCurrentLimitAmps);"
+			}
+		},
+		{
+			"id": "brake-mode",
+			"title": "Brake mode",
+			"type": "type",
+			"file": "spark",
+			"marker": "brake-mode",
+			"text": [
+				"In brake mode the motor resists being moved, so the arm sinks slowly instead of dropping when the robot is disabled. Type this under the highlighted comment."
+			],
+			"show": "config.idleMode(SparkMaxConfig.IdleMode.kBrake);",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "spark",
+					"any": [
+						"config.idleMode(SparkMaxConfig.IdleMode.kBrake);",
+						"config.idleMode(IdleMode.kBrake);",
+						"config.idleMode(SparkBaseConfig.IdleMode.kBrake);"
+					],
+					"message": "Brake mode isn't set yet. Check capital letters, and the `;` at the end."
+				}
+			],
+			"answer": {
+				"insert": "config.idleMode(SparkMaxConfig.IdleMode.kBrake);",
+				"after": "// GUIDE: brake-mode"
+			}
+		},
+		{
+			"id": "soft-limits",
+			"title": "The lower limit",
+			"type": "write",
+			"file": "spark",
+			"marker": "soft-limits",
+			"text": [
+				"The motor controller already stops the arm at the highest angle. Write the matching line for the lowest. What's called `forward` for up is called `reverse` for down."
+			],
+			"hint": "Copy the line above. Change `forward` to `reverse`, `Forward` to `Reverse`, and use `kMinAngleDeg`.",
+			"show": "config.softLimit.reverseSoftLimit(kMinAngleDeg).reverseSoftLimitEnabled(true);",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "spark",
+					"any": [".reverseSoftLimit(kMinAngleDeg)"],
+					"message": "The reverse limit isn't set to `kMinAngleDeg` yet."
+				},
+				{
+					"kind": "has",
+					"file": "spark",
+					"any": [".reverseSoftLimitEnabled(true)"],
+					"message": "The reverse limit has a number but isn't switched on. Add `.reverseSoftLimitEnabled(true)`."
+				}
+			],
+			"answer": {
+				"insert": "config.softLimit.reverseSoftLimit(kMinAngleDeg).reverseSoftLimitEnabled(true);",
+				"after": "forwardSoftLimitEnabled\\(true\\);"
+			}
+		},
+		{
+			"id": "import",
+			"section": "Connect it to the robot",
+			"title": "Tell the robot where it is",
+			"type": "type",
+			"file": "robot",
+			"find": "^import ",
+			"text": [
+				"`RobotContainer` is where the robot's parts come together. Add this with the other `import` lines at the top."
+			],
+			"show": "import frc.robot.subsystems.{{package}}.{{Class}};",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "robot",
+					"any": ["import frc.robot.subsystems.{{package}}.{{Class}};"],
+					"message": "That import isn't in `RobotContainer` yet."
+				}
+			],
+			"answer": {
+				"insert": "import frc.robot.subsystems.{{package}}.{{Class}};",
+				"after": "package frc.robot;"
+			}
+		},
+		{
+			"id": "add-controller",
+			"title": "Add a controller",
+			"type": "type",
+			"file": "robot",
+			"find": "class RobotContainer",
+			"when": "noController",
+			"text": [
+				"This robot has no controller yet. Add this just inside the class."
+			],
+			"show": "private final edu.wpi.first.wpilibj2.command.button.CommandXboxController controller =\n    new edu.wpi.first.wpilibj2.command.button.CommandXboxController(0);",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "CommandXboxController\\s+controller\\s*=\\s*new\\s+[\\w.]*CommandXboxController\\(\\s*0\\s*\\)\\s*;",
+					"message": "No controller named `controller` on port `0` yet."
+				}
+			],
+			"answer": {
+				"insert": "private final edu.wpi.first.wpilibj2.command.button.CommandXboxController controller =\n    new edu.wpi.first.wpilibj2.command.button.CommandXboxController(0);",
+				"after": "class RobotContainer[^{]*\\{"
+			}
+		},
+		{
+			"id": "add-arm",
+			"title": "Add it to the robot",
+			"type": "type",
+			"file": "robot",
+			"find": "CommandXboxController {{controller}}\\b|class RobotContainer",
+			"text": [
+				"Add this inside the class, next to the robot's other parts. It makes the real arm on the robot and the pretend one in the simulator."
+			],
+			"show": "private final {{Class}} {{name}} = {{Class}}.create();",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "\\b{{Class}}\\s+{{name}}\\s*=\\s*{{Class}}\\.create\\(\\)\\s*;",
+					"message": "The robot doesn't have a `{{name}}` yet."
+				}
+			],
+			"answer": {
+				"insert": "private final {{Class}} {{name}} = {{Class}}.create();",
+				"after": "class RobotContainer[^{]*\\{"
+			}
+		},
+		{
+			"id": "first-button",
+			"title": "First button",
+			"type": "type",
+			"file": "robot",
+			"find": "void configure\\w*Bindings\\(|public RobotContainer\\(",
+			"text": [
+				"Now a button for `stow()`. Add this inside the highlighted method. CodeRunner's keyboard acts as controller 0, which is why this uses `{{controller}}`."
+			],
+			"show": "{{controller}}.{{button1}}().onTrue({{name}}.stow());",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "\\b\\w+\\.\\w+\\([^)]*\\)\\.(onTrue|whileTrue)\\({{name}}\\.stow\\(\\)\\)\\s*;",
+					"message": "No button runs `{{name}}.stow()` yet."
+				}
+			],
+			"answer": {
+				"insert": "{{controller}}.{{button1}}().onTrue({{name}}.stow());",
+				"after": "(?:void configure\\w*Bindings|public RobotContainer)\\(\\)\\s*\\{"
+			}
+		},
+		{
+			"id": "more-buttons",
+			"title": "Two more buttons",
+			"type": "write",
+			"file": "robot",
+			"find": "{{name}}\\.stow\\(\\)",
+			"text": [
+				"Write two more lines: one button for `intake()` and one for `score()`. `{{button2}}` and `{{button3}}` aren't used yet."
+			],
+			"hint": "Copy your stow line twice. Change the button and the command in each.",
+			"show": "{{controller}}.{{button2}}().onTrue({{name}}.intake());\n{{controller}}.{{button3}}().onTrue({{name}}.score());",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "\\b\\w+\\.\\w+\\([^)]*\\)\\.(onTrue|whileTrue)\\({{name}}\\.intake\\(\\)\\)\\s*;",
+					"message": "No button runs `{{name}}.intake()` yet."
+				},
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "\\b\\w+\\.\\w+\\([^)]*\\)\\.(onTrue|whileTrue)\\({{name}}\\.score\\(\\)\\)\\s*;",
+					"message": "No button runs `{{name}}.score()` yet."
+				}
+			],
+			"answer": {
+				"insert": "{{controller}}.{{button2}}().onTrue({{name}}.intake());\n{{controller}}.{{button3}}().onTrue({{name}}.score());",
+				"after": "{{name}}\\.stow\\(\\)\\);"
+			}
+		},
+		{
+			"id": "run",
+			"section": "See it move",
+			"title": "Run it",
+			"type": "do",
+			"file": "subsystem",
+			"marker": "commands",
+			"text": [
+				"Press **Start** in the Driver Station at the bottom and wait for Robot Code to turn green. The first time can take a few minutes."
+			],
+			"hint": "If it says BUILD FAILED, read the first line in the Console that says `error:`. It names the file and line number.",
+			"checks": [
+				{
+					"kind": "running"
+				}
+			]
+		},
+		{
+			"id": "drawing",
+			"title": "Show the drawing",
+			"type": "do",
+			"text": [
+				"In AdvantageScope, press **+** at the top right and pick **Mechanism**. Then type `PlannedDeg` in its search box and click the result that has `{{Class}}` in it. That opens the arm's list of values.",
+				"Drag `Drawing` from that list into the empty **Sources** box. The orange line is your arm. It's a stand-in until there's a real 3D model."
+			],
+			"hint": "Nothing moving later on? Press the double arrow at the top right of AdvantageScope so that it's red. Then it follows the robot live.",
+			"done": "I can see the arm"
+		},
+		{
+			"id": "graph",
+			"title": "Set up a graph",
+			"type": "do",
+			"text": [
+				"Go to the **Line Graph** tab. From the same list, drag `PlannedDeg` onto **Left Axis**, then drag `ActualDeg` there too.",
+				"`PlannedDeg` is where the arm should be right now and `ActualDeg` is where it is. Tuning means making the two lines match."
+			],
+			"done": "I can see both lines"
+		},
+		{
+			"id": "tune-g",
+			"section": "Tune it in the simulator",
+			"title": "Hold against gravity: kG",
+			"type": "tune",
+			"file": "constants",
+			"marker": "gains",
+			"line": "double kG",
+			"text": [
+				"Click the slider icon beside AdvantageScope's search box, so values can be changed. Then search for `Tuning/{{Class}}/kG` and click it. The values now have boxes to type in.",
+				"In the Driver Station pick **Teleop** and **Enable**. Raise `kG` by 0.1 at a time until the arm starts to lift by itself, then lower it by about 0.05 so it stays put. Type that number in the code."
+			],
+			"hint": "Too low: the arm stays down or sinks. Too high: it floats up. Stopping the simulator forgets what you typed in AdvantageScope, so the number has to go in the code.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kG",
+					"min": 0.01,
+					"max": 6
+				}
+			],
+			"answer": {
+				"kG": "0.62"
+			}
+		},
+		{
+			"id": "tune-v",
+			"title": "Keep up while moving: kV",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gains",
+			"line": "double kV",
+			"text": [
+				"This one can be worked out. At 12 volts a NEO turns 34,056 degrees per second, which is 2,838 for each volt. The gears divide that, so type `kGearRatio / 2838.0`.",
+				"Then press **Restart**. Click the gamepad icon at the bottom left, pick **Keyboard**, and enable. Try **{{key1}}** for stow, **{{key2}}** for intake and **{{key3}}** for score."
+			],
+			"hint": "Keys do nothing? Click an empty part of the Driver Station first, so it's listening. The arm should move now, but the two lines won't match exactly yet.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kV",
+					"min": 0.0001,
+					"max": 1
+				}
+			],
+			"answer": {
+				"kV": "kGearRatio / 2838.0"
+			}
+		},
+		{
+			"id": "tune-p",
+			"title": "Fix what's left: kP",
+			"type": "tune",
+			"file": "constants",
+			"marker": "gains",
+			"line": "double kP",
+			"text": [
+				"`kP` pushes harder the further off the arm is. Start at 0.05 in AdvantageScope and double it while pressing your buttons. Stop when `ActualDeg` sits on top of `PlannedDeg`. If the arm starts to wiggle, go back to half. Type that number in the code."
+			],
+			"hint": "Too low: the arm stops short or lags behind. Too high: it shakes.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kP",
+					"min": 0.001,
+					"max": 5
+				}
+			],
+			"answer": {
+				"kP": "0.2"
+			}
+		},
+		{
+			"id": "tune-d",
+			"title": "Calm it down: kD",
+			"type": "tune",
+			"file": "constants",
+			"marker": "gains",
+			"line": "double kD",
+			"text": [
+				"`kD` works like a shock absorber. If the arm still overshoots, try 0.002 and double it until it settles cleanly. If it already stops cleanly, leave `kD` at 0."
+			],
+			"hint": "Many arms are fine with 0. Too much `kD` makes the arm buzz.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kD",
+					"min": 0,
+					"max": 1
+				}
+			],
+			"answer": {
+				"kD": "0.005"
+			}
+		},
+		{
+			"id": "check-moves",
+			"title": "Check the result",
+			"type": "do",
+			"text": [
+				"Press **Restart**, enable, and press each button again. The arm should reach all three angles, stop cleanly and stay there, with the two lines on top of each other."
+			],
+			"done": "It reaches all three"
+		},
+		{
+			"id": "robot-safety",
+			"section": "On the real robot",
+			"title": "Before it moves",
+			"type": "do",
+			"text": [
+				"Save first, then do this part with a mentor. Not at the robot yet? Press Next and come back to it."
+			],
+			"warning": "An arm can break fingers. Robot on blocks, everyone clear of the arm, and one person ready to press Enter on the driving laptop, which disables the robot. Leave the 20 amp limit alone for now.",
+			"done": "We're ready"
+		},
+		{
+			"id": "robot-direction",
+			"title": "Check directions",
+			"type": "do",
+			"file": "spark",
+			"marker": "inverted",
+			"text": [
+				"With the robot disabled, lift the arm by hand and watch `ActualDeg`. It must go up, and straight out must read close to 0. If it goes down, change `inverted(false)` to `inverted(true)` and load the code again."
+			],
+			"warning": "Don't enable until this is right. With the direction wrong, the arm drives itself into a hard stop.",
+			"done": "Up is up"
+		},
+		{
+			"id": "robot-tune",
+			"title": "Tune it again",
+			"type": "do",
+			"file": "constants",
+			"marker": "gains",
+			"text": [
+				"The simulator's numbers are a starting point, because real arms have friction and slop. Set `kP` and `kD` to 0, lower `kMaxSpeedDegPerSec` to 30, and repeat kG, kP and kD in that order. Put the speed back up last."
+			],
+			"hint": "If it needs more than 20 amps to lift, ask a mentor before raising `kCurrentLimitAmps`.",
+			"done": "It works on the robot"
+		},
+		{
+			"id": "finish",
+			"title": "All done",
+			"type": "read",
+			"text": [
+				"Press **Finish** to remove the guide's `// GUIDE` comments from your code. Then press **Save** at the top, and add a note if you like."
+			]
+		}
+	]
+}

@@ -64,6 +64,8 @@ export type ControlConfig = {
 	teamGithubAppKeyFile: string;
 	/** Who sees the Save button. */
 	teamSave: "off" | "admin" | "all";
+	guides: "off" | "admin" | "all";
+	guidesDir: string;
 	/** How often unsaved work is autosaved; 0 turns autosave off. */
 	teamAutosaveSeconds: number;
 };
@@ -80,6 +82,7 @@ export type ControlConfigInput = Partial<
 		| "adminEmails"
 		| "gradleCachePruneDays"
 		| "teamSave"
+		| "guides"
 		| "teamAutosaveSeconds"
 	>
 > & {
@@ -96,6 +99,7 @@ export type ControlConfigInput = Partial<
 	containerAutoStart?: boolean | string;
 	adminEmails?: string[] | string;
 	teamSave?: string;
+	guides?: string;
 	teamAutosaveSeconds?: number | string;
 };
 
@@ -276,13 +280,16 @@ function defaultContainerUser(): string | null {
 }
 
 /** Unset means admins only, so a new install doesn't change what students see. */
-function parseTeamSave(value: string | undefined): "off" | "admin" | "all" {
+function parseAudience(
+	setting: string,
+	value: string | undefined,
+): "off" | "admin" | "all" {
 	const normalized = value?.trim().toLowerCase() || "admin";
 	if (normalized === "off" || normalized === "admin" || normalized === "all") {
 		return normalized;
 	}
 	throw new Error(
-		`Invalid TEAM_SAVE "${value}". Expected "off", "admin", or "all".`,
+		`Invalid ${setting} "${value}". Expected "off", "admin", or "all".`,
 	);
 }
 
@@ -492,7 +499,9 @@ export function loadControlConfig(
 				(Bun.env.TEAM_GITHUB_APP_KEY_FILE?.trim() ||
 					resolve(dataDir, "github-app.pem")),
 		),
-		teamSave: parseTeamSave(input.teamSave ?? Bun.env.TEAM_SAVE),
+		teamSave: parseAudience("TEAM_SAVE", input.teamSave ?? Bun.env.TEAM_SAVE),
+		guides: parseAudience("TEAM_GUIDES", input.guides ?? Bun.env.TEAM_GUIDES),
+		guidesDir: resolve(input.guidesDir ?? resolve(repoRoot, "guides")),
 		teamAutosaveSeconds: parseNonNegativeInteger(
 			input.teamAutosaveSeconds ?? Bun.env.TEAM_AUTOSAVE_SECONDS,
 			120,

@@ -190,3 +190,4 @@ Commits a student's project to their own branch and pushes it to GitHub. See
 | `TEAM_GITHUB_APP_KEY_FILE` | `data/github-app.pem` | The app's private key, readable by the control container. |
 | `TEAM_AUTOSAVE_SECONDS` | `120` | How often unsaved work is copied to an `autosave/` branch. `0` turns autosave off. |
 | `TEAM_SAVE` | `admin` | Who sees Save: `off`, `admin`, or `all`. |
+| `TEAM_GUIDES` | `admin` | Who sees Guides: `off`, `admin`, or `all`. |

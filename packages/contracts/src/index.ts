@@ -956,4 +956,6 @@ export type ServerUpdateRefDetails = z.infer<
 	typeof serverUpdateRefDetailsSchema
 >;
 
+export * from "./guide-definition";
+export * from "./guides";
 export * from "./team-save";

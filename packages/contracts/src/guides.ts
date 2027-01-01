@@ -1,0 +1,96 @@
+import { z } from "zod";
+
+/** Step-by-step guides that add a subsystem to the open project (decision 102). */
+export const guideStepTypeSchema = z.enum([
+	"read",
+	"fill",
+	"uncomment",
+	"repeat",
+	"type",
+	"write",
+	"tune",
+	"do",
+]);
+export type GuideStepType = z.infer<typeof guideStepTypeSchema>;
+
+export const guideStepSchema = z.object({
+	id: z.string(),
+	section: z.string(),
+	title: z.string(),
+	type: guideStepTypeSchema,
+	/** Paragraphs. `code` and **bold** are the only formatting. */
+	text: z.array(z.string()),
+	/** Code to copy. For `write` steps the panel hides it behind Show me. */
+	show: z.string().nullable(),
+	hint: z.string().nullable(),
+	warning: z.string().nullable(),
+	/** Button text for a step only the student can judge. */
+	done: z.string().nullable(),
+	/** File name the step is about, when it has one. */
+	file: z.string().nullable(),
+	checked: z.boolean(),
+});
+export type GuideStep = z.infer<typeof guideStepSchema>;
+
+export const activeGuideSchema = z.object({
+	key: z.string(),
+	title: z.string(),
+	name: z.string(),
+	index: z.number().int(),
+	total: z.number().int(),
+	step: guideStepSchema,
+});
+export type ActiveGuide = z.infer<typeof activeGuideSchema>;
+
+export const guidesStatusSchema = z.discriminatedUnion("state", [
+	z.object({ state: z.literal("hidden") }),
+	z.object({
+		state: z.literal("ready"),
+		guides: z.array(
+			z.object({
+				id: z.string(),
+				title: z.string(),
+				description: z.string(),
+				example: z.string(),
+			}),
+		),
+		/** Why a guide can't be started in the open project, or null. */
+		blocked: z.string().nullable(),
+		/** Guides begun in this project and not finished. */
+		started: z.array(
+			z.object({
+				key: z.string(),
+				title: z.string(),
+				name: z.string(),
+				index: z.number().int(),
+				total: z.number().int(),
+			}),
+		),
+		active: activeGuideSchema.nullable(),
+	}),
+]);
+export type GuidesStatus = z.infer<typeof guidesStatusSchema>;
+
+export const guideStartRequestSchema = z.object({
+	guide: z.string().max(40),
+	name: z.string().trim().min(1).max(40),
+});
+export const guideKeyRequestSchema = z.object({
+	key: z.string().regex(/^[a-z0-9-]{1,80}$/u),
+});
+export const guideGoRequestSchema = guideKeyRequestSchema.extend({
+	to: z.enum(["next", "back", "here"]),
+	/** Next without checking. */
+	skip: z.boolean().optional(),
+});
+
+export const guideResponseSchema = z.object({
+	ok: z.literal(true),
+	/** Null once the guide is closed or finished. */
+	active: activeGuideSchema.nullable(),
+	/** What still needs fixing; the guide stays on the step. */
+	problems: z.array(z.string()),
+	/** Something the student should know that didn't stop the guide. */
+	notice: z.string().nullable(),
+});
+export type GuideResponse = z.infer<typeof guideResponseSchema>;

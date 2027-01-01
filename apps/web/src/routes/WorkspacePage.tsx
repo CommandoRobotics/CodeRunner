@@ -3,6 +3,8 @@ import { useParams } from "react-router";
 import { DemoBanner } from "@/components/DemoBanner";
 import { DriverStation } from "@/components/DriverStation";
 import { EditorPane } from "@/components/EditorPane";
+import { GuideBar } from "@/components/Guides/GuideBar";
+import { useGuides } from "@/components/Guides/useGuides";
 import { IDELayout } from "@/components/IDELayout";
 import { LayoutMenu } from "@/components/LayoutMenu";
 import { PathPlannerPane } from "@/components/PathPlannerPane";
@@ -58,6 +60,7 @@ export function WorkspacePage() {
 	const simSlug = isConsoleModule ? null : workspaceSlug;
 
 	const [switchOpen, setSwitchOpen] = useState(false);
+	const guides = useGuides(workspaceSlug, reloadNonce);
 
 	// Preview does not fetch until the student has opened it at least once, so
 	// the document walk never runs for someone who only uses AdvantageScope.
@@ -264,6 +267,7 @@ export function WorkspacePage() {
 					<LayoutMenu layout={layout} consoleLesson={isConsoleModule} />
 				}
 			/>
+			<GuideBar guides={guides} />
 			<IDELayout
 				layout={layout}
 				showDriverStation={!isConsoleModule}
@@ -355,6 +359,7 @@ export function WorkspacePage() {
 				currentModule={currentModule}
 				projectEmpty={projectEmpty}
 				onSwapComplete={onSwapComplete}
+				guides={guides}
 			/>
 		</SimPaneTabs>
 	);

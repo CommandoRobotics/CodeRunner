@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SiGithub } from "react-icons/si";
+import { GuideList } from "@/components/Guides/GuideList";
+import type { GuidesApi } from "@/components/Guides/useGuides";
 import { clock, errorText, fileCount } from "@/components/TeamSave/api";
 import { ContinueWork, projectName } from "@/components/TeamSave/ContinueWork";
 import {
@@ -50,6 +52,8 @@ interface SwitchProjectDialogProps {
 	projectEmpty: boolean;
 	/** Called after a project swap finishes successfully. */
 	onSwapComplete: () => void;
+	/** Leaves the Guides section out when missing. */
+	guides?: GuidesApi | undefined;
 }
 
 type Pending =
@@ -330,6 +334,7 @@ export function SwitchProjectDialog({
 	currentModule,
 	projectEmpty,
 	onSwapComplete,
+	guides,
 }: SwitchProjectDialogProps) {
 	const { modules, error, loading } = useLessons(open ? workspaceSlug : null);
 	const { state, startSwap, reset } = useProjectSwap(workspaceSlug);
@@ -519,8 +524,8 @@ export function SwitchProjectDialog({
 						<DialogHeader className="border-b border-border px-5 py-4">
 							<DialogTitle className="text-[15px]">Switch project</DialogTitle>
 							<DialogDescription className="text-[12.5px]">
-								Pick a lesson or import a team repo. This replaces what's in
-								your workspace.
+								Opening other work, a lesson, or a team repo replaces what's in
+								your workspace. Guides add to it.
 							</DialogDescription>
 						</DialogHeader>
 
@@ -534,6 +539,7 @@ export function SwitchProjectDialog({
 										choose({ kind: "continue", project })
 									}
 								/>
+								{guides && <GuideList guides={guides} onOpened={handleClose} />}
 								<div className="mb-2.5 flex items-center gap-2">
 									<BookOpen className="size-3.5 text-muted-foreground" />
 									<h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
