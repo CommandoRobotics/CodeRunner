@@ -9,6 +9,12 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SiGithub } from "react-icons/si";
+import { clock, errorText, fileCount } from "@/components/TeamSave/api";
+import { ContinueWork, projectName } from "@/components/TeamSave/ContinueWork";
+import {
+	type BackupState,
+	useSwitchSafety,
+} from "@/components/TeamSave/useSwitchSafety";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +28,11 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLessons } from "@/hooks/useLessons";
 import { type ProjectSwapKind, useProjectSwap } from "@/hooks/useProjectSwap";
-import type { LessonCatalogEntry, LessonModule } from "@/lib/contracts";
+import type {
+	LessonCatalogEntry,
+	LessonModule,
+	TeamProject,
+} from "@/lib/contracts";
 import { cn } from "@/lib/utils";
 import {
 	catalogContainsModule,
@@ -45,7 +55,8 @@ interface SwitchProjectDialogProps {
 type Pending =
 	| { kind: "lesson"; module: LessonModule }
 	| { kind: "reset"; module: LessonModule }
-	| { kind: "import"; url: string };
+	| { kind: "import"; url: string }
+	| { kind: "continue"; project: TeamProject };
 
 function KindTag({ kind }: { kind: LessonModule["kind"] }) {
 	const isRobot = kind === "robot";
@@ -277,6 +288,41 @@ function CatalogTree({
 	);
 }
 
+function ContinueSummary({ project }: { project: TeamProject }) {
+	const { autosave, savedAt, repo } = project;
+	return (
+		<>
+			This opens your work in{" "}
+			<strong className="text-foreground">{repo.split("/")[1]}</strong>.
+			{autosave &&
+				(savedAt
+					? ` You have autosaved work from ${clock(autosave.at)}, newer than your last Save at ${clock(savedAt)}. ${fileCount(autosave.files)}.`
+					: ` It was autosaved at ${clock(autosave.at)} and never saved. ${fileCount(autosave.files)}.`)}
+		</>
+	);
+}
+
+function BackupNotice({ backup }: { backup: BackupState }) {
+	if (backup.state === "off") return null;
+	if (backup.state === "failed") {
+		return (
+			<p role="alert" className="mt-3 text-[12.5px] text-destructive">
+				Your current work isn't backed up. {backup.reason} Switching now would
+				lose it.
+			</p>
+		);
+	}
+	return (
+		<p role="status" className="mt-3 text-[12.5px] text-muted-foreground">
+			{backup.state === "working"
+				? "Backing up your current work to GitHub…"
+				: backup.state === "safe"
+					? "Your current work is safe on GitHub. Find it later under Continue your work."
+					: backup.reason}
+		</p>
+	);
+}
+
 export function SwitchProjectDialog({
 	open,
 	onOpenChange,
@@ -287,6 +333,17 @@ export function SwitchProjectDialog({
 }: SwitchProjectDialogProps) {
 	const { modules, error, loading } = useLessons(open ? workspaceSlug : null);
 	const { state, startSwap, reset } = useProjectSwap(workspaceSlug);
+	const safety = useSwitchSafety(open ? workspaceSlug : null);
+	const [backup, setBackup] = useState<BackupState>({ state: "off" });
+	/** The work to open once its repository has been imported. */
+	const [opening, setOpening] = useState<{
+		project: TeamProject;
+		autosave: string | null;
+	} | null>(null);
+	const [openResult, setOpenResult] = useState<{
+		ok: boolean;
+		message: string;
+	} | null>(null);
 
 	const [pending, setPending] = useState<Pending | null>(null);
 	const [url, setUrl] = useState("");
@@ -295,18 +352,45 @@ export function SwitchProjectDialog({
 		new Set(),
 	);
 
-	const running = state.status === "connecting" || state.status === "running";
-	const finished = state.status === "done" || state.status === "error";
+	const imported = state.status === "done" && state.success === true;
+	const openingWork = imported && opening !== null && openResult === null;
+	const running =
+		state.status === "connecting" || state.status === "running" || openingWork;
+	const finished =
+		(state.status === "done" || state.status === "error") && !openingWork;
+	const succeeded = imported && openResult?.ok !== false;
+
+	// Earlier work needs its branch opened after the import; the editor reloads
+	// once, when everything is in place.
+	const { openProject } = safety;
+	useEffect(() => {
+		if (!openingWork || !opening) return;
+		let cancelled = false;
+		openProject(opening.project, opening.autosave)
+			.then((message) => ({ ok: true, message }))
+			.catch((cause) => ({
+				ok: false,
+				message: `${errorText(cause)} Your work is still on GitHub.`,
+			}))
+			.then((result) => {
+				if (!cancelled) setOpenResult(result);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [openingWork, opening, openProject]);
 
 	// Notify the parent once a swap lands successfully.
 	useEffect(() => {
-		if (state.status === "done" && state.success) {
+		if (imported && !openingWork) {
 			onSwapComplete();
 		}
-	}, [state.status, state.success, onSwapComplete]);
+	}, [imported, openingWork, onSwapComplete]);
 
 	const resetAll = useCallback(() => {
 		setPending(null);
+		setOpening(null);
+		setOpenResult(null);
 		setUrl("");
 		setUrlError("");
 		setCollapsedFolders(new Set());
@@ -344,22 +428,43 @@ export function SwitchProjectDialog({
 	}, []);
 
 	const run = useCallback(
-		(next: Pending) => {
+		(next: Pending, autosave: string | null = null) => {
+			setOpening(
+				next.kind === "continue" ? { project: next.project, autosave } : null,
+			);
+			setOpenResult(null);
 			const target: ProjectSwapKind =
 				next.kind === "import"
 					? { kind: "import", url: next.url }
-					: { kind: "lesson", moduleId: next.module.id };
+					: next.kind === "continue"
+						? {
+								kind: "import",
+								url: `https://github.com/${next.project.repo}`,
+							}
+						: { kind: "lesson", moduleId: next.module.id };
 			startSwap(target);
 		},
 		[startSwap],
 	);
 
+	const { backup: backUp } = safety;
+	const startBackup = useCallback(async () => {
+		setBackup({ state: "working" });
+		setBackup(await backUp());
+	}, [backUp]);
+
 	const choose = useCallback(
 		(next: Pending) => {
-			if (projectEmpty) run(next);
-			else setPending(next);
+			const autosave = next.kind === "continue" && next.project.autosave;
+			if (projectEmpty && !autosave) {
+				run(next);
+				return;
+			}
+			setPending(next);
+			if (projectEmpty) setBackup({ state: "safe" });
+			else void startBackup();
 		},
-		[projectEmpty, run],
+		[projectEmpty, run, startBackup],
 	);
 
 	const chooseModule = useCallback(
@@ -367,9 +472,13 @@ export function SwitchProjectDialog({
 		[choose],
 	);
 
-	const resetModule = useCallback((module: LessonModule) => {
-		setPending({ kind: "reset", module });
-	}, []);
+	const resetModule = useCallback(
+		(module: LessonModule) => {
+			setPending({ kind: "reset", module });
+			void startBackup();
+		},
+		[startBackup],
+	);
 
 	const toggleFolder = useCallback((folder: string) => {
 		setCollapsedFolders((previous) => {
@@ -386,6 +495,7 @@ export function SwitchProjectDialog({
 		return match ? match[1]?.replace(/\.git$/, "") : pending.url;
 	}, [pending]);
 
+	const losesWork = backup.state !== "working" && backup.state !== "safe";
 	const showConfirm = pending !== null && state.status === "idle";
 	const showProgress = running || finished;
 
@@ -416,6 +526,14 @@ export function SwitchProjectDialog({
 
 						<ScrollArea className="max-h-[60vh]">
 							<div className="px-5 py-4">
+								<ContinueWork
+									projects={safety.projects}
+									loading={safety.loading}
+									error={safety.listError}
+									onContinue={(project) =>
+										choose({ kind: "continue", project })
+									}
+								/>
 								<div className="mb-2.5 flex items-center gap-2">
 									<BookOpen className="size-3.5 text-muted-foreground" />
 									<h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -512,7 +630,11 @@ export function SwitchProjectDialog({
 							<DialogTitle className="text-[15px]">
 								{pending.kind === "reset"
 									? "Reset this lesson?"
-									: "Discard current work?"}
+									: pending.kind === "continue"
+										? projectName(pending.project)
+										: losesWork
+											? "Discard current work?"
+											: "Switch project?"}
 							</DialogTitle>
 							<DialogDescription className="text-[12.5px]">
 								{pending.kind === "import" ? (
@@ -520,6 +642,8 @@ export function SwitchProjectDialog({
 										This replaces your workspace with{" "}
 										<strong className="text-foreground">{repoName}</strong>.
 									</>
+								) : pending.kind === "continue" ? (
+									<ContinueSummary project={pending.project} />
 								) : pending.kind === "reset" ? (
 									<>
 										This reloads{" "}
@@ -536,10 +660,12 @@ export function SwitchProjectDialog({
 										</strong>
 										.
 									</>
-								)}{" "}
-								Any changes in your current workspace will be lost.
+								)}
+								{(backup.state === "off" || backup.state === "unavailable") &&
+									" Any changes in your current workspace will be lost."}
 							</DialogDescription>
 						</DialogHeader>
+						{!projectEmpty && <BackupNotice backup={backup} />}
 						<DialogFooter className="mt-5">
 							<Button
 								type="button"
@@ -548,9 +674,53 @@ export function SwitchProjectDialog({
 							>
 								Back
 							</Button>
-							<Button type="button" onClick={() => run(pending)}>
-								{pending.kind === "reset" ? "Reset" : "Continue"}
-							</Button>
+							{backup.state === "failed" && (
+								<Button
+									type="button"
+									variant="outline"
+									onClick={() => void startBackup()}
+								>
+									Try again
+								</Button>
+							)}
+							{pending.kind === "continue" && pending.project.autosave ? (
+								<>
+									{pending.project.savedAt && (
+										<Button
+											type="button"
+											variant="outline"
+											disabled={backup.state === "working"}
+											onClick={() => run(pending)}
+										>
+											Use last Save
+										</Button>
+									)}
+									<Button
+										type="button"
+										disabled={backup.state === "working"}
+										onClick={() =>
+											run(pending, pending.project.autosave?.id ?? null)
+										}
+									>
+										Restore autosave
+									</Button>
+								</>
+							) : (
+								<Button
+									type="button"
+									variant={
+										backup.state === "failed" ? "destructive" : "default"
+									}
+									disabled={backup.state === "working"}
+									onClick={() => run(pending)}
+								>
+									{backup.state === "failed"
+										? "Discard my work"
+										: pending.kind === "reset"
+											? "Reset"
+											: "Continue"}
+								</Button>
+							)}
 						</DialogFooter>
 					</div>
 				)}
@@ -560,17 +730,17 @@ export function SwitchProjectDialog({
 					<div className="p-5">
 						<DialogHeader>
 							<DialogTitle className="text-[15px]">
-								{state.status === "done"
-									? state.success
+								{state.status === "done" && !openingWork
+									? succeeded
 										? "Project ready"
 										: "Something went wrong"
 									: state.status === "error"
 										? "Something went wrong"
 										: "Loading project…"}
 							</DialogTitle>
-							{state.detail && (
+							{(openingWork || state.detail) && (
 								<DialogDescription className="text-[12.5px]">
-									{state.detail}
+									{openingWork ? "Opening your work…" : state.detail}
 								</DialogDescription>
 							)}
 						</DialogHeader>
@@ -592,26 +762,35 @@ export function SwitchProjectDialog({
 							</ScrollArea>
 						)}
 
-						{finished && state.message && (
+						{finished && (openResult?.message || state.message) && (
 							<p
 								className={cn(
 									"mt-3 text-[12.5px]",
-									state.success ? "text-foreground" : "text-destructive",
+									succeeded ? "text-foreground" : "text-destructive",
 								)}
 							>
-								{state.message}
+								{openResult?.message ?? state.message}
 							</p>
 						)}
 
 						{finished && (
 							<DialogFooter className="mt-5">
+								{openResult?.ok === false && (
+									<Button
+										type="button"
+										variant="outline"
+										onClick={() => setOpenResult(null)}
+									>
+										Try again
+									</Button>
+								)}
 								{!state.success && (
 									<Button type="button" variant="outline" onClick={resetAll}>
 										Back
 									</Button>
 								)}
 								<Button type="button" onClick={handleClose}>
-									{state.success ? "Done" : "Close"}
+									{succeeded ? "Done" : "Close"}
 								</Button>
 							</DialogFooter>
 						)}

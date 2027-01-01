@@ -2,9 +2,11 @@ import { join } from "node:path";
 import { getLogger } from "../logging";
 import type { WorkspaceRuntimeProvider } from "../runtime";
 import type { AppStorage } from "../storage";
+import { TeamContext, type TeamContextDeps } from "./context";
 import { GitHubApp, type GitHubFetch } from "./github-app";
-import { TeamSave, type TeamSaveDeps } from "./manager";
+import { TeamSave } from "./manager";
 import { TeamStore } from "./store";
+import { WorkspaceGit } from "./workspace";
 
 export { teamSaveResponse } from "./routes";
 export type { TeamSave };
@@ -13,14 +15,14 @@ const log = getLogger("team-save");
 
 /** Test seams; production passes none of these. */
 export type TeamSaveOverrides = Partial<
-	Pick<TeamSaveDeps, "remoteBase" | "now">
+	Pick<TeamContextDeps, "remoteBase" | "now">
 > & { githubFetch?: GitHubFetch };
 
 /** Null when Save isn't configured, which hides it everywhere. */
 export function createTeamSave(options: {
 	storage: AppStorage;
 	runtimeProvider: WorkspaceRuntimeProvider;
-	isImporting: TeamSaveDeps["isImporting"];
+	isImporting: TeamContextDeps["isImporting"];
 	overrides?: TeamSaveOverrides | undefined;
 }): { teamSave: TeamSave; close(): void } | null {
 	const { storage, runtimeProvider, isImporting } = options;
@@ -30,17 +32,15 @@ export function createTeamSave(options: {
 		return null;
 	}
 	const store = new TeamStore(join(config.dataDir, "team.db"));
-	log.info("team save enabled", { audience: config.teamSave });
-	return {
-		teamSave: new TeamSave({
-			audience: config.teamSave,
+	const teamSave = new TeamSave(
+		new TeamContext({
 			app: new GitHubApp(
 				config.teamGithubAppId,
 				config.teamGithubAppKeyFile,
 				githubFetch,
 			),
 			store,
-			runtimeProvider,
+			git: new WorkspaceGit(runtimeProvider),
 			mirrorRoot: join(config.dataDir, "team-git"),
 			isImporting,
 			githubAccountId: (userId) =>
@@ -51,6 +51,26 @@ export function createTeamSave(options: {
 					.get(userId)?.accountId ?? null,
 			...overrides,
 		}),
-		close: () => store.close(),
+		config.teamSave,
+	);
+	const seconds = config.teamAutosaveSeconds;
+	const timer =
+		seconds > 0
+			? setInterval(() => {
+					teamSave
+						.sweep(storage)
+						.catch((err) => log.error("autosave sweep failed", { err }));
+				}, seconds * 1000)
+			: null;
+	log.info("team save enabled", {
+		audience: config.teamSave,
+		autosaveSeconds: seconds,
+	});
+	return {
+		teamSave,
+		close: () => {
+			if (timer) clearInterval(timer);
+			store.close();
+		},
 	};
 }

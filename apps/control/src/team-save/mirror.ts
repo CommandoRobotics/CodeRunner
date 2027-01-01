@@ -12,6 +12,23 @@ type GitResult = { exitCode: number; stdout: string; stderr: string };
 
 export type PushOutcome = "pushed" | "diverged";
 
+export type CommitInfo = {
+	id: string;
+	tree: string;
+	at: string;
+	subject: string;
+	/** From an autosave's message; null on ordinary commits. */
+	branch: string | null;
+	base: string | null;
+	/** Changed from the first parent. */
+	files: string[];
+};
+
+const LOG_FORMAT =
+	"--format=%x1e%H%x1f%T%x1f%cI%x1f%s%x1f%(trailers:key=CodeRunner-Branch,valueonly,separator=%x2C)%x1f%(trailers:key=CodeRunner-Base,valueonly,separator=%x2C)%x1f";
+/** Runs of snapshots kept per workspace, for History. */
+const MAX_CHAINS = 30;
+
 /**
  * The control plane's own bare copy of a team repo. Student commits arrive as a
  * bundle, which is data only: nothing from a student's repository config, hooks,
@@ -40,18 +57,23 @@ export class RepoMirror {
 		return next;
 	}
 
-	/** Bring the mirror up to date and return GitHub's branch → commit map. */
-	async refresh(): Promise<Map<string, string>> {
+	async create(): Promise<void> {
 		await mkdir(this.root, { recursive: true, mode: 0o700 });
 		await this.must(["init", "-q", "--bare", this.dir], { cwd: this.root });
+	}
+
+	/** Bring the mirror up to date and return GitHub's branch → commit map. */
+	async refresh(): Promise<Map<string, string>> {
+		await this.create();
 		await this.network([
-			"fetch",
-			"-q",
-			"--prune",
-			"--no-tags",
-			this.url(),
+			...["fetch", "-q", "--prune", "--no-tags", this.url()],
 			"+refs/heads/*:refs/remotes/origin/*",
 		]);
+		return this.branches();
+	}
+
+	/** GitHub's branches as of the last refresh. */
+	async branches(): Promise<Map<string, string>> {
 		const refs = await this.must([
 			"for-each-ref",
 			"--format=%(refname:strip=3) %(objectname)",
@@ -65,33 +87,51 @@ export class RepoMirror {
 		return branches;
 	}
 
-	/** Take a student's commits from a bundle; returns the branch's new commit. */
+	/** Point a mirror ref at a commit so it is kept. */
+	async keep(ref: string, commit: string): Promise<void> {
+		await this.must(["update-ref", ref, commit]);
+	}
+
+	/** Whether the mirror has the commits a bundle builds on. */
+	async canReceive(workspaceId: string, bundle: Uint8Array): Promise<boolean> {
+		return this.withBundle(workspaceId, bundle, async (file) => {
+			const result = await this.git(["bundle", "verify", "-q", file]);
+			return result.exitCode === 0;
+		});
+	}
+
+	/** Take a student's commits from a bundle; returns the ref's new commit. */
 	async receive(
 		workspaceId: string,
-		branch: string,
+		from: string,
+		to: string,
 		bundle: Uint8Array,
 	): Promise<string> {
-		const file = join(this.root, `${workspaceId}.bundle`);
-		const ref = `refs/coderunner/${workspaceId}/${branch}`;
-		try {
-			await writeFile(file, bundle, { mode: 0o600 });
+		return this.withBundle(workspaceId, bundle, async (file) => {
 			const result = await this.git([
-				"-c",
-				"transfer.fsckObjects=true",
-				"fetch",
-				"-q",
-				"--no-tags",
-				file,
-				`+refs/heads/${branch}:${ref}`,
+				...["-c", "transfer.fsckObjects=true", "fetch", "-q", "--no-tags"],
+				...[file, `+${from}:${to}`],
 			]);
 			if (result.exitCode !== 0) {
 				log.error("bundle rejected", { workspaceId, stderr: result.stderr });
 				throw new TeamSaveError(
-					"Save couldn't read this project's Git history. Your files are still here. Tell a mentor before switching projects.",
+					"Couldn't read this project's Git history. Your files are still here. Tell a mentor before switching projects.",
 					500,
 				);
 			}
-			return await this.must(["rev-parse", "--verify", `${ref}^{commit}`]);
+			return this.must(["rev-parse", "--verify", `${to}^{commit}`]);
+		});
+	}
+
+	private async withBundle<T>(
+		workspaceId: string,
+		bundle: Uint8Array,
+		use: (file: string) => Promise<T>,
+	): Promise<T> {
+		const file = join(this.root, `${workspaceId}.bundle`);
+		try {
+			await writeFile(file, bundle, { mode: 0o600 });
+			return await use(file);
 		} finally {
 			await rm(file, { force: true });
 		}
@@ -123,19 +163,137 @@ export class RepoMirror {
 		const output = `${result.stdout}\n${result.stderr}`;
 		if (/\(fetch first\)|\(non-fast-forward\)/u.test(output)) return "diverged";
 		log.error("push failed", { branch, output });
-		if (/workflows? .*permission|without `workflows?`/iu.test(output)) {
-			throw new TeamSaveError(
-				"This save changes a file in .github/workflows, which only a mentor can push. Undo that change, or ask a mentor. Nothing is lost.",
-			);
+		throw rejection(output) ?? unreachable();
+	}
+
+	/**
+	 * Replace an autosave branch, but only if GitHub still has `expected` there
+	 * (null: no such branch). Anything else is work we don't know about.
+	 */
+	async pushAutosave(
+		commit: string,
+		branch: string,
+		expected: string | null,
+	): Promise<"pushed" | "stale"> {
+		const ref = `refs/heads/${branch}`;
+		const result = await this.git(
+			[
+				...[
+					"push",
+					"--porcelain",
+					`--force-with-lease=${ref}:${expected ?? ""}`,
+				],
+				...[this.url(), `${commit}:${ref}`],
+			],
+			{ timeoutMs: NETWORK_TIMEOUT_MS, token: await this.token() },
+		);
+		if (result.exitCode === 0) return "pushed";
+		const output = `${result.stdout}\n${result.stderr}`;
+		if (/\(stale info\)|\(fetch first\)|cannot lock ref/u.test(output)) {
+			return "stale";
 		}
-		if (
-			/GH013|push protection|protected branch|rule violations/iu.test(output)
-		) {
-			throw new TeamSaveError(
-				"GitHub's rules blocked this save, for example because a file contains a password or key. Ask a mentor. Nothing is lost.",
-			);
+		log.error("autosave push failed", { branch, output });
+		throw rejection(output) ?? unreachable();
+	}
+
+	/** Delete an autosave branch, only if it still holds `expected`. */
+	async deleteAutosave(branch: string, expected: string): Promise<void> {
+		const ref = `refs/heads/${branch}`;
+		const result = await this.git(
+			["push", `--force-with-lease=${ref}:${expected}`, this.url(), `:${ref}`],
+			{ timeoutMs: NETWORK_TIMEOUT_MS, token: await this.token() },
+		);
+		if (result.exitCode !== 0) {
+			log.warn("autosave not deleted", { branch, stderr: result.stderr });
 		}
-		throw unreachable();
+	}
+
+	/** Mirror ref for a workspace's run of snapshots. */
+	chainRef(workspaceId: string, chain: string): string {
+		return `refs/coderunner/autosaves/${workspaceId}/${chain}`;
+	}
+
+	/** Chain names sort by age; drop the oldest beyond the limit. */
+	async pruneChains(workspaceId: string): Promise<void> {
+		const refs = await this.chains(workspaceId);
+		for (const ref of refs.slice(0, Math.max(0, refs.length - MAX_CHAINS))) {
+			await this.must(["update-ref", "-d", ref]);
+		}
+	}
+
+	async chains(workspaceId: string): Promise<string[]> {
+		const out = await this.must([
+			"for-each-ref",
+			"--format=%(refname)",
+			"--sort=refname",
+			`refs/coderunner/autosaves/${workspaceId}`,
+		]);
+		return out ? out.split("\n") : [];
+	}
+
+	/** Newest first along first parents. `args` are revisions, not user text. */
+	async log(args: string[]): Promise<CommitInfo[]> {
+		const out = await this.must([
+			...["-c", "core.quotePath=false", "log", "--first-parent"],
+			...["--diff-merges=first-parent", "--name-only", "--date-order"],
+			LOG_FORMAT,
+			...args,
+			"--",
+		]);
+		return out
+			.split("\x1e")
+			.slice(1)
+			.map((record) => {
+				const [id, tree, at, subject, branch, base, names] =
+					record.split("\x1f");
+				return {
+					id: id!,
+					tree: tree!,
+					at: new Date(at!).toISOString(),
+					subject: subject!,
+					branch: branch || null,
+					base: base || null,
+					files: names!.split("\n").filter(Boolean),
+				};
+			});
+	}
+
+	async changedFiles(from: string, to: string): Promise<number> {
+		const out = await this.must(["diff", "--name-only", from, to]);
+		return out ? out.split("\n").length : 0;
+	}
+
+	/** Where two commits' histories split, or null if they share none. */
+	async mergeBase(a: string, b: string): Promise<string | null> {
+		const result = await this.git(["merge-base", a, b]);
+		return result.exitCode === 0 ? result.stdout.trim() : null;
+	}
+
+	async refreshIfPossible(): Promise<void> {
+		await this.refresh().catch((error) =>
+			log.warn("using the last copy from GitHub", { err: error }),
+		);
+	}
+
+	/**
+	 * A bundle of one commit's files with no history, as refs/coderunner/restore.
+	 * A workspace is a shallow clone, so it may lack the commits behind it.
+	 */
+	async filesBundle(workspaceId: string, commit: string): Promise<Uint8Array> {
+		const ident = ["-c", "user.name=CodeRunner", "-c", "user.email=noreply"];
+		const orphan = await this.must([
+			...[...ident, "commit-tree", `${commit}^{tree}`, "-m", "Restore"],
+		]);
+		const file = join(this.root, `${workspaceId}.restore`);
+		const ref = "refs/coderunner/restore";
+		try {
+			await this.must(["update-ref", ref, orphan]);
+			await this.must(["bundle", "create", "-q", file, ref]);
+			return await Bun.file(file).bytes();
+		} finally {
+			await this.must(["update-ref", "-d", ref]);
+			await rm(file, { force: true });
+		}
 	}
 
 	private url(): string {
@@ -214,6 +372,21 @@ export class RepoMirror {
 		]);
 		return { stdout, stderr: stderr.trim(), exitCode };
 	}
+}
+
+/** A refusal by GitHub that trying again won't fix. */
+function rejection(output: string): TeamSaveError | null {
+	if (/workflows? .*permission|without `workflows?`/iu.test(output)) {
+		return new TeamSaveError(
+			"This save changes a file in .github/workflows, which only a mentor can push. Undo that change, or ask a mentor. Nothing is lost.",
+		);
+	}
+	if (/GH013|push protection|protected branch|rule violations/iu.test(output)) {
+		return new TeamSaveError(
+			"GitHub's rules blocked this save, for example because a file contains a password or key. Ask a mentor. Nothing is lost.",
+		);
+	}
+	return null;
 }
 
 function unreachable(): TeamSaveError {
