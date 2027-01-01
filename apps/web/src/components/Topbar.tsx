@@ -21,6 +21,8 @@ interface TopbarProps {
 	onTogglePreview?: () => void;
 	layoutMenu?: ReactNode;
 	onRevealRightPane?: () => void;
+	/** Team Save button and status; renders nothing when Save is off. */
+	saveControl?: ReactNode;
 	/** Forwarded to the user menu for classroom guests. */
 	guest?: { endsAt: string; workspaceSlug: string };
 }
@@ -37,6 +39,7 @@ export function Topbar({
 	layoutMenu,
 	guest,
 	onRevealRightPane,
+	saveControl,
 }: TopbarProps) {
 	return (
 		<header className="flex min-h-[48px] shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-1">
@@ -61,6 +64,7 @@ export function Topbar({
 						Preview
 					</Button>
 				)}
+				{saveControl}
 				<Button
 					type="button"
 					variant="outline"

@@ -59,6 +59,11 @@ export type ControlConfig = {
 	maxActiveContainers: number;
 	demo: boolean;
 	adminEmails: string[];
+	/** GitHub App that pushes students' saves (decision 100); null = no Save. */
+	teamGithubAppId: string | null;
+	teamGithubAppKeyFile: string;
+	/** Who sees the Save button. */
+	teamSave: "off" | "admin" | "all";
 };
 
 export type ControlConfigInput = Partial<
@@ -72,6 +77,7 @@ export type ControlConfigInput = Partial<
 		| "demo"
 		| "adminEmails"
 		| "gradleCachePruneDays"
+		| "teamSave"
 	>
 > & {
 	simPortRange?: PortRange | string;
@@ -86,6 +92,7 @@ export type ControlConfigInput = Partial<
 	demo?: boolean | string;
 	containerAutoStart?: boolean | string;
 	adminEmails?: string[] | string;
+	teamSave?: string;
 };
 
 function parseLogLevelOrThrow(value: string | LogLevel | undefined): LogLevel {
@@ -262,6 +269,17 @@ function defaultContainerUser(): string | null {
 	}
 
 	return null;
+}
+
+/** Unset means admins only, so a new install doesn't change what students see. */
+function parseTeamSave(value: string | undefined): "off" | "admin" | "all" {
+	const normalized = value?.trim().toLowerCase() || "admin";
+	if (normalized === "off" || normalized === "admin" || normalized === "all") {
+		return normalized;
+	}
+	throw new Error(
+		`Invalid TEAM_SAVE "${value}". Expected "off", "admin", or "all".`,
+	);
 }
 
 function parseHostDataDir(value: string | null): string | null {
@@ -463,5 +481,13 @@ export function loadControlConfig(
 		adminEmails: parseAdminEmails(
 			input.adminEmails ?? Bun.env.CODERUNNER_ADMIN_EMAIL,
 		),
+		teamGithubAppId:
+			input.teamGithubAppId ?? (Bun.env.TEAM_GITHUB_APP_ID?.trim() || null),
+		teamGithubAppKeyFile: resolve(
+			input.teamGithubAppKeyFile ??
+				(Bun.env.TEAM_GITHUB_APP_KEY_FILE?.trim() ||
+					resolve(dataDir, "github-app.pem")),
+		),
+		teamSave: parseTeamSave(input.teamSave ?? Bun.env.TEAM_SAVE),
 	};
 }
