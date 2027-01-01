@@ -8,7 +8,7 @@
 		"The gear ratio between the motor and the arm",
 		"The arm's length in inches and weight in pounds",
 		"The lowest and highest angle it can reach",
-		"About an hour. You can stop at any time and pick it up again later.",
+		"Some time. You can stop whenever you like and pick it up again later.",
 		"Not built yet? Estimates are fine. You can change every number later."
 	],
 	"options": [
