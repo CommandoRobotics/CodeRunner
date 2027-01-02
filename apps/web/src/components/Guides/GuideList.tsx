@@ -1,5 +1,6 @@
 import { Compass } from "lucide-react";
 import { type FormEvent, useEffect, useId, useState } from "react";
+import { optionStyle } from "@/components/StartWindow/options";
 import { Button } from "@/components/ui/button";
 import type { GuidesApi } from "./useGuides";
 
@@ -22,12 +23,15 @@ export function previewNames(
 export function GuideList({
 	guides,
 	onOpened,
+	only = null,
 }: {
 	guides: GuidesApi;
 	onOpened: () => void;
+	/** Shows just this guide's questions; it was picked on the page before. */
+	only?: string | null;
 }) {
 	const { status, busy, refresh } = guides;
-	const [picked, setPicked] = useState<string | null>(null);
+	const [picked, setPicked] = useState<string | null>(only);
 	const [name, setName] = useState("");
 	const [options, setOptions] = useState<Record<string, string>>({});
 	const [error, setError] = useState<string | null>(null);
@@ -72,16 +76,23 @@ export function GuideList({
 	}
 
 	return (
-		<section aria-label="Guides" className="mb-5 border-b border-border pb-4">
-			<div className="mb-1 flex items-center gap-2">
-				<Compass className="size-3.5 text-muted-foreground" />
-				<h3 className={HEADING}>Guides</h3>
-			</div>
-			<p className="mb-2.5 text-[11.5px] leading-snug text-muted-foreground">
-				{status.blocked ??
-					"Add something to the robot, one step at a time. Your open project stays as it is."}
-			</p>
-			{status.started.length > 0 && (
+		<section
+			aria-label="Guides"
+			className={only ? undefined : "mb-5 border-b border-border pb-4"}
+		>
+			{!only && (
+				<div className="mb-1 flex items-center gap-2">
+					<Compass className="size-3.5 text-muted-foreground" />
+					<h3 className={HEADING}>Guides</h3>
+				</div>
+			)}
+			{(!only || status.blocked) && (
+				<p className="mb-2.5 text-[11.5px] leading-snug text-muted-foreground">
+					{status.blocked ??
+						"Add something to the robot, one step at a time. Your open project stays as it is."}
+				</p>
+			)}
+			{!only && status.started.length > 0 && (
 				<ul className="mb-2 flex flex-col gap-2">
 					{status.started.map((each) => (
 						<li
@@ -108,7 +119,7 @@ export function GuideList({
 					))}
 				</ul>
 			)}
-			{!status.blocked && (
+			{!only && !status.blocked && (
 				<div className="grid grid-cols-2 gap-2">
 					{status.guides.map((each) => (
 						<button
@@ -207,7 +218,13 @@ export function GuideList({
 							</ul>
 						</div>
 					)}
-					<Button type="submit" size="sm" className="mt-3 h-8" disabled={busy}>
+					<Button
+						type="submit"
+						size="sm"
+						className="mt-3 h-8"
+						style={only ? optionStyle("guide") : undefined}
+						disabled={busy}
+					>
 						{busy ? "Adding files…" : "Start guide"}
 					</Button>
 				</form>

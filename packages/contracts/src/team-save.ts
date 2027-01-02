@@ -63,6 +63,15 @@ export const teamProjectSchema = z.object({
 	autosave: z
 		.object({ id: commitIdSchema, at: z.string(), files: z.number().int() })
 		.nullable(),
+	/** A guide begun in this project and not finished. */
+	guide: z
+		.object({
+			title: z.string(),
+			name: z.string(),
+			index: z.number().int(),
+			total: z.number().int(),
+		})
+		.nullish(),
 });
 export type TeamProject = z.infer<typeof teamProjectSchema>;
 export const teamProjectsResponseSchema = z.object({
@@ -72,6 +81,37 @@ export const teamProjectsResponseSchema = z.object({
 	unreachable: z.array(z.string()),
 });
 export type TeamProjectsResponse = z.infer<typeof teamProjectsResponseSchema>;
+
+/** `GET /api/save/team-code`: this season's robot code (decision 104). */
+export const teamCodeSchema = z.discriminatedUnion("state", [
+	/** Not set up, or not for this user. Any public repository can be imported. */
+	z.object({ state: z.literal("off") }),
+	z.object({
+		state: z.literal("ready"),
+		repo: z.string(),
+		/** Whether to offer other teams' repositories too. */
+		canImport: z.boolean(),
+	}),
+]);
+export type TeamCode = z.infer<typeof teamCodeSchema>;
+
+export const teamBranchSchema = z.object({
+	name: z.string(),
+	author: z.string(),
+	at: z.string(),
+	/** One of the signed-in student's own branches. */
+	mine: z.boolean(),
+});
+export type TeamBranch = z.infer<typeof teamBranchSchema>;
+
+/** `GET /api/save/branches`: the starting branch first, then newest first. */
+export const teamBranchesResponseSchema = z.object({
+	ok: z.literal(true),
+	/** Branch everyone starts from, or null if the repository has none. */
+	base: z.string().nullable(),
+	branches: z.array(teamBranchSchema),
+});
+export type TeamBranchesResponse = z.infer<typeof teamBranchesResponseSchema>;
 
 /** `POST /api/save/open`, after importing the repository. */
 export const teamOpenRequestSchema = z.object({

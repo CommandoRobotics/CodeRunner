@@ -107,6 +107,22 @@ export class Guides {
 		};
 	}
 
+	/** The guide a project's files are in the middle of: the open one first. */
+	inProgress(
+		files: ProjectFiles,
+	): { title: string; name: string; index: number; total: number } | null {
+		const started = this.started(files);
+		const found = started.find(({ state }) => state.open) ?? started[0];
+		return found
+			? {
+					title: found.guide.title,
+					name: found.state.name,
+					index: found.index,
+					total: found.steps.length,
+				}
+			: null;
+	}
+
 	start(
 		auth: AuthContext,
 		guideId: string,

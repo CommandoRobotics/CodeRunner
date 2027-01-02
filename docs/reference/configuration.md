@@ -190,4 +190,5 @@ Commits a student's project to their own branch and pushes it to GitHub. See
 | `TEAM_GITHUB_APP_KEY_FILE` | `data/github-app.pem` | The app's private key, readable by the control container. |
 | `TEAM_AUTOSAVE_SECONDS` | `120` | How often unsaved work is copied to an `autosave/` branch. `0` turns autosave off. |
 | `TEAM_SAVE` | `admin` | Who sees Save: `off`, `admin`, or `all`. |
+| `TEAM_REPO` | unset | This season's robot code, as `owner/repo` or `https://github.com/owner/repo/tree/<branch>` to start from a branch other than `main`. Turns on the branch list in "Jump in to code", and opens the start window in each new tab. |
 | `TEAM_GUIDES` | `admin` | Who sees Guides: `off`, `admin`, or `all`. |

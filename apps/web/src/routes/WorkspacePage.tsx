@@ -11,6 +11,7 @@ import { PathPlannerPane } from "@/components/PathPlannerPane";
 import { PreviewPane } from "@/components/PreviewPane";
 import { ScopePane } from "@/components/ScopePane";
 import { SimPanePanels, SimPaneTabs } from "@/components/SimPaneSwitcher";
+import { useStartOnNewTab } from "@/components/StartWindow";
 import { SwitchProjectDialog } from "@/components/SwitchProjectDialog";
 import { SaveControl } from "@/components/TeamSave/SaveControl";
 import { Topbar } from "@/components/Topbar";
@@ -199,6 +200,13 @@ export function WorkspacePage() {
 			autoOpenedRef.current = false;
 		}
 	}, [projectEmpty]);
+
+	const signedIn =
+		sessionState.status === "ready" && !sessionState.session.user.guest;
+	useStartOnNewTab(
+		signedIn ? workspaceSlug : null,
+		useCallback(() => setSwitchOpen(true), []),
+	);
 
 	const onSwapComplete = useCallback(() => {
 		setReloadNonce((n) => n + 1);

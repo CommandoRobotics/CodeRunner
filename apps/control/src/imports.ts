@@ -147,6 +147,8 @@ export type GithubImportContext = {
 	userId: string;
 	cloneUrl: string;
 	branch?: string | null | undefined;
+	/** The team's own code, which students open often: no hourly limit. */
+	unlimited?: boolean | undefined;
 	send: ImportSend;
 };
 
@@ -200,7 +202,8 @@ export class ImportManager {
 		// rate-limited. Catalog loads are NOT, so students can switch lessons
 		// freely: every module, including a `repo` module's full shallow clone,
 		// comes from a catalog the control plane is configured to trust.
-		if (ctx.source === "github") {
+		const limited = ctx.source === "github" && !ctx.unlimited;
+		if (limited) {
 			this.rateLimiter.check(userId);
 		}
 
@@ -222,7 +225,7 @@ export class ImportManager {
 		try {
 			if (ctx.source === "github") {
 				await this.executeGithubImport(ctx);
-				this.rateLimiter.record(userId);
+				if (limited) this.rateLimiter.record(userId);
 			} else {
 				await this.executeCatalogLoad(ctx);
 			}

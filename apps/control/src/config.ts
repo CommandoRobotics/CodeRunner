@@ -66,8 +66,17 @@ export type ControlConfig = {
 	teamSave: "off" | "admin" | "all";
 	guides: "off" | "admin" | "all";
 	guidesDir: string;
+	/** This season's robot code, which "Jump in to code" offers (decision 104). */
+	teamRepo: TeamRepo | null;
 	/** How often unsaved work is autosaved; 0 turns autosave off. */
 	teamAutosaveSeconds: number;
+};
+
+export type TeamRepo = {
+	owner: string;
+	repo: string;
+	/** Branch everyone starts from; null for main. */
+	branch: string | null;
 };
 
 export type ControlConfigInput = Partial<
@@ -83,6 +92,7 @@ export type ControlConfigInput = Partial<
 		| "gradleCachePruneDays"
 		| "teamSave"
 		| "guides"
+		| "teamRepo"
 		| "teamAutosaveSeconds"
 	>
 > & {
@@ -100,6 +110,7 @@ export type ControlConfigInput = Partial<
 	adminEmails?: string[] | string;
 	teamSave?: string;
 	guides?: string;
+	teamRepo?: string;
 	teamAutosaveSeconds?: number | string;
 };
 
@@ -291,6 +302,22 @@ function parseAudience(
 	throw new Error(
 		`Invalid ${setting} "${value}". Expected "off", "admin", or "all".`,
 	);
+}
+
+/** `owner/repo`, its GitHub address, or the address of one of its branches. */
+function parseTeamRepo(value: string | undefined): TeamRepo | null {
+	const trimmed = value?.trim();
+	if (!trimmed) return null;
+	const [, owner, repo, branch] =
+		/^(?:https:\/\/github\.com\/)?([A-Za-z0-9-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/tree\/([A-Za-z0-9][A-Za-z0-9._/-]*?))?\/?$/u.exec(
+			trimmed,
+		) ?? [];
+	if (!owner || !repo) {
+		throw new Error(
+			`Invalid TEAM_REPO "${value}". Expected owner/repo, or https://github.com/owner/repo/tree/branch.`,
+		);
+	}
+	return { owner, repo, branch: branch ?? null };
 }
 
 function parseHostDataDir(value: string | null): string | null {
@@ -501,6 +528,7 @@ export function loadControlConfig(
 		),
 		teamSave: parseAudience("TEAM_SAVE", input.teamSave ?? Bun.env.TEAM_SAVE),
 		guides: parseAudience("TEAM_GUIDES", input.guides ?? Bun.env.TEAM_GUIDES),
+		teamRepo: parseTeamRepo(input.teamRepo ?? Bun.env.TEAM_REPO),
 		guidesDir: resolve(input.guidesDir ?? resolve(repoRoot, "guides")),
 		teamAutosaveSeconds: parseNonNegativeInteger(
 			input.teamAutosaveSeconds ?? Bun.env.TEAM_AUTOSAVE_SECONDS,

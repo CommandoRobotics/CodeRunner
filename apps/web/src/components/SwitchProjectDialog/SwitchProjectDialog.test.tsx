@@ -72,7 +72,10 @@ vi.mock("@/hooks/useProjectSwap", () => ({
 	}),
 }));
 
-function renderDialog(projectEmpty: boolean) {
+async function renderDialog(
+	projectEmpty: boolean,
+	option = "Sandboxed lessons",
+) {
 	render(
 		<SwitchProjectDialog
 			open
@@ -82,6 +85,9 @@ function renderDialog(projectEmpty: boolean) {
 			projectEmpty={projectEmpty}
 			onSwapComplete={vi.fn()}
 		/>,
+	);
+	await userEvent.click(
+		screen.getByRole("button", { name: new RegExp(`^${option}`) }),
 	);
 }
 
@@ -97,7 +103,7 @@ describe("SwitchProjectDialog", () => {
 	});
 
 	test("asks before discarding a workspace that has files", async () => {
-		renderDialog(false);
+		await renderDialog(false);
 		await userEvent.click(screen.getByRole("button", { name: "Load" }));
 		expect(screen.getByText("Discard current work?")).toBeInTheDocument();
 		expect(startSwap).not.toHaveBeenCalled();
@@ -110,7 +116,7 @@ describe("SwitchProjectDialog", () => {
 	});
 
 	test("loads straight away into an empty workspace", async () => {
-		renderDialog(true);
+		await renderDialog(true);
 		await userEvent.click(screen.getByRole("button", { name: "Load" }));
 		expect(screen.queryByText("Discard current work?")).toBeNull();
 		expect(startSwap).toHaveBeenCalledWith({
@@ -120,9 +126,11 @@ describe("SwitchProjectDialog", () => {
 	});
 
 	test("imports straight away into an empty workspace", async () => {
-		renderDialog(true);
+		await renderDialog(true, "Jump in to code");
 		await userEvent.type(
-			screen.getByPlaceholderText("https://github.com/team1234/robot-2026"),
+			await screen.findByPlaceholderText(
+				"https://github.com/team1234/robot-2026",
+			),
 			"https://github.com/team1234/robot-2026",
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Import" }));
@@ -133,9 +141,9 @@ describe("SwitchProjectDialog", () => {
 		});
 	});
 
-	test("shows the empty state when every folder is empty", () => {
+	test("shows the empty state when every folder is empty", async () => {
 		mockModules.current = [{ folder: "Week 1", order: 10, modules: [] }];
-		renderDialog(true);
+		await renderDialog(true);
 		expect(
 			screen.getByText("No lessons are available yet."),
 		).toBeInTheDocument();
@@ -153,7 +161,7 @@ describe("SwitchProjectDialog", () => {
 				],
 			},
 		];
-		renderDialog(true);
+		await renderDialog(true);
 
 		expect(screen.getByText("FRCSoftware")).toBeInTheDocument();
 		expect(
@@ -186,7 +194,7 @@ describe("SwitchProjectDialog", () => {
 				],
 			},
 		];
-		renderDialog(true);
+		await renderDialog(true);
 
 		await userEvent.click(screen.getByRole("button", { name: /Advanced/ }));
 		expect(
@@ -205,17 +213,17 @@ describe("SwitchProjectDialog", () => {
 			.map((heading) => heading.textContent ?? "");
 	}
 
-	test("numbers a flat catalog 1, 2, 3", () => {
+	test("numbers a flat catalog 1, 2, 3", async () => {
 		mockModules.current = [
 			mockModule("intro", "Intro", "plain-java", 10),
 			mockModule("drive", "Drive", "robot", 20),
 			mockModule("auto", "Auto", "robot", 30),
 		];
-		renderDialog(true);
+		await renderDialog(true);
 		expect(headingNames()).toEqual(["1. Intro", "2. Drive", "3. Auto"]);
 	});
 
-	test("numbers each lesson-only folder from 1", () => {
+	test("numbers each lesson-only folder from 1", async () => {
 		mockModules.current = [
 			{
 				folder: "Week 1",
@@ -231,21 +239,21 @@ describe("SwitchProjectDialog", () => {
 				modules: [mockModule("w2-a", "Drive", "robot", 10)],
 			},
 		];
-		renderDialog(true);
+		await renderDialog(true);
 		expect(headingNames()).toEqual(["1. Variables", "2. Loops", "1. Drive"]);
 	});
 
-	test("ignores hidden empty folders when numbering", () => {
+	test("ignores hidden empty folders when numbering", async () => {
 		mockModules.current = [
 			mockModule("intro", "Intro", "plain-java", 10),
 			{ folder: "Later", order: 20, modules: [] },
 			mockModule("drive", "Drive", "robot", 30),
 		];
-		renderDialog(true);
+		await renderDialog(true);
 		expect(headingNames()).toEqual(["1. Intro", "2. Drive"]);
 	});
 
-	test("leaves lists that mix lessons and folders unnumbered", () => {
+	test("leaves lists that mix lessons and folders unnumbered", async () => {
 		mockModules.current = [
 			mockModule("intro", "Intro", "plain-java", 10),
 			{
@@ -263,7 +271,7 @@ describe("SwitchProjectDialog", () => {
 			},
 			mockModule("appendix", "Appendix", "plain-java", 50),
 		];
-		renderDialog(true);
+		await renderDialog(true);
 
 		// The top level and Course mix lessons with folders; Advanced holds only
 		// lessons, so it is the one list that is numbered.
