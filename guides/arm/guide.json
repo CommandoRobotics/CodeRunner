@@ -77,7 +77,7 @@
 			]
 		},
 		{
-			"id": "controller",
+			"id": "spark",
 			"label": "Which motor controller is it wired to?",
 			"help": "The small box between the battery wires and the motor.",
 			"choices": [

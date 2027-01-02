@@ -106,7 +106,7 @@ async function withGuides(
 const ARM = "src/main/java/frc/robot/subsystems/coralarm";
 const options = {
 	motor: "neo",
-	controller: "max",
+	spark: "max",
 	motors: "one",
 	encoder: "absolute",
 };
@@ -137,24 +137,40 @@ export function solve(
 	return text;
 }
 
-for (const guide of guides) {
-	// Enough walks to try every choice once, each time mixed differently.
-	const walks = Math.max(1, ...guide.options.map((o) => o.choices.length));
-	// Following every step is slow, so only until every kind of step is seen.
+/** Enough mixes of answers to try every choice, the ones asked only sometimes too. */
+function mixes(guide: (typeof guides)[number]): Record<string, string>[] {
+	const found: Record<string, string>[] = [];
 	const unseen = new Set(
-		guide.steps.map((step) => JSON.stringify(step.when ?? {})),
+		guide.options.flatMap(({ id, choices }) =>
+			choices.map((choice) => `${id}=${choice.id}`),
+		),
 	);
-	for (let walk = 0; walk < walks; walk += 1) {
+	for (let walk = 0; walk < 500 && unseen.size > 0; walk += 1) {
 		const all = Object.fromEntries(
 			guide.options.map(({ id, choices }, index) => [
 				id,
 				choices[(walk + (walk >> 1) * index) % choices.length]?.id ?? "",
 			]),
 		);
-		const asked = askedOptions(guide.options, all);
 		const picked = Object.fromEntries(
-			asked.map(({ id }) => [id, all[id] ?? ""]),
+			askedOptions(guide.options, all).map(({ id }) => [id, all[id] ?? ""]),
 		);
+		const fresh = Object.entries(picked).filter(([id, choice]) =>
+			unseen.delete(`${id}=${choice}`),
+		);
+		if (fresh.length > 0) found.push(picked);
+	}
+	if (unseen.size > 0) throw new Error(`Never tried ${[...unseen].join(", ")}`);
+	return found.length > 0 ? found : [{}];
+}
+
+for (const guide of guides) {
+	// Following every step is slow, so only until every kind of step is seen.
+	const unseen = new Set(
+		guide.steps.map((step) => JSON.stringify(step.when ?? {})),
+	);
+	for (const [walk, picked] of mixes(guide).entries()) {
+		const asked = askedOptions(guide.options, picked);
 		let follow = false;
 		for (const when of unseen) {
 			const shown = Object.entries(JSON.parse(when)).every(
@@ -258,6 +274,10 @@ describe("guides", () => {
 				await h.show("work/AdaL/coral-arm", `${ARM}/CoralArmConstants.java`),
 			).toContain("package frc.robot.subsystems.coralarm;");
 			expect(JSON.stringify(active)).not.toContain("answer");
+			// Without this a SPARK MAX can't read the encoder on the pivot.
+			expect(await h.text(`${ARM}/CoralArmHardwareReal.java`)).toContain(
+				"setSparkMaxDataPortConfig",
+			);
 		});
 	});
 

@@ -43,6 +43,15 @@ export function loadGuides(root: string): GuideDefinition[] {
 			const guide = guideFileSchema.parse(
 				JSON.parse(readFileSync(join(folder, "guide.json"), "utf8")),
 			);
+			// A slot's words win, so an answer with the same name would be lost.
+			const clash = guide.options.find(({ id }) =>
+				guide.slots.some(({ words }) => id in words),
+			);
+			if (clash) {
+				throw new Error(
+					`Guide ${guide.id}: "${clash.id}" is a slot's word too`,
+				);
+			}
 			const templates = Object.fromEntries(
 				Object.entries(guide.files).map(([key, [template]]) => [
 					key,
