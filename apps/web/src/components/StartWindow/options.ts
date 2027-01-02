@@ -18,7 +18,7 @@ export type StartOption = {
 };
 
 /**
- * Each option of the start window and its color (decision 104).
+ * Each option of the start window and its color (decision 105).
  *
  * Students find their way by these colors. They belong to the option, not to its
  * place in the window, and stay the same all season. A new option gets a color

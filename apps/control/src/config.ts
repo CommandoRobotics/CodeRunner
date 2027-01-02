@@ -66,7 +66,7 @@ export type ControlConfig = {
 	teamSave: "off" | "admin" | "all";
 	guides: "off" | "admin" | "all";
 	guidesDir: string;
-	/** This season's robot code, which "Jump in to code" offers (decision 104). */
+	/** This season's robot code, which "Jump in to code" offers (decision 105). */
 	teamRepo: TeamRepo | null;
 	/** How often unsaved work is autosaved; 0 turns autosave off. */
 	teamAutosaveSeconds: number;

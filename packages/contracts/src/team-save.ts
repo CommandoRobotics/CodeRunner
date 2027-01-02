@@ -82,7 +82,7 @@ export const teamProjectsResponseSchema = z.object({
 });
 export type TeamProjectsResponse = z.infer<typeof teamProjectsResponseSchema>;
 
-/** `GET /api/save/team-code`: this season's robot code (decision 104). */
+/** `GET /api/save/team-code`: this season's robot code (decision 105). */
 export const teamCodeSchema = z.discriminatedUnion("state", [
 	/** Not set up, or not for this user. Any public repository can be imported. */
 	z.object({ state: z.literal("off") }),

@@ -1,4 +1,4 @@
-# 104 — The start window
+# 105 — The start window
 
 Builds on [100](./100-team-save.md), [101](./101-team-autosave.md), and
 [103](./103-guides.md). Replaces the long list in **Switch project**.
