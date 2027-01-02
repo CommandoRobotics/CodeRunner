@@ -157,10 +157,10 @@ export function GuideList({
 						Use letters, numbers, and dashes, such as <b>{guide.example}</b>. No
 						spaces.{" "}
 						{preview
-							? `The code will be called "${preview.code}". If you don't have your own branch yet, its name will end in "${preview.branch}".`
+							? `In the code, it will be called "${preview.code}".`
 							: name.trim()
 								? "That name won't work. Start with a letter, and leave out other symbols."
-								: "A branch is your own copy of the robot's code, so you can't break anyone else's."}
+								: null}
 					</p>
 					{guide.options.map((option) => {
 						const picked = option.choices.find(

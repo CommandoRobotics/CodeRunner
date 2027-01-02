@@ -71,13 +71,6 @@ export function watchGuideJumps(
 		writeFile(join(home, "guide-saved"), request, () => {});
 	};
 
-	// The empty chat panel takes a third of the editor on a small screen. Closed
-	// once, so a student who wants it can open it again.
-	if (!context.globalState.get("closedChatPanel")) {
-		void vscode.commands
-			.executeCommand("workbench.action.closeAuxiliaryBar")
-			.then(() => context.globalState.update("closedChatPanel", true));
-	}
 	void check();
 
 	watchFile(savePath, { interval: 250 }, () => void save());

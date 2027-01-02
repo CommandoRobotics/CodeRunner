@@ -50,7 +50,8 @@ workspace. Guides add to it.
 
 ## Also here
 
-- The extension closes VSCodium's empty chat panel once per workspace.
+- The extension closes VSCodium's empty chat panel and its bottom panel once per
+  workspace, and hides the bottom panel again when WPILib runs its first build.
 - A controller or the keyboard can be the driver (port 0) or the operator (1).
 - Import takes `https://github.com/<owner>/<repo>/tree/<branch>`.
 

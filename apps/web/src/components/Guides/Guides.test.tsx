@@ -109,7 +109,7 @@ test("starts a guide with a name and shows its first step", async () => {
 	expect(screen.getByText(/That name won't work/)).toBeTruthy();
 	await userEvent.clear(name);
 	await userEvent.type(name, "coral-arm");
-	expect(screen.getByText(/"CoralArm".*"coral-arm"/)).toBeTruthy();
+	expect(screen.getByText(/it will be called "CoralArm"/)).toBeTruthy();
 	await userEvent.click(screen.getByRole("button", { name: "Start guide" }));
 	expect(screen.getByRole("alert").textContent).toContain("Which motor?");
 	await userEvent.selectOptions(

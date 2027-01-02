@@ -12,6 +12,7 @@ import {
 	resolvesWithin,
 } from "./debug-marker";
 import { watchGuideJumps } from "./guide";
+import { hideStartupPanels } from "./startup-panels";
 
 const ATTACH_ATTEMPTS = 3;
 const LISTEN_POLL_MS = 250;
@@ -94,6 +95,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	watchFile(markerPath, { interval: 500 }, check);
 	context.subscriptions.push({ dispose: () => unwatchFile(markerPath, check) });
 	check();
+	hideStartupPanels(context);
 	watchGuideJumps(context, home);
 }
 

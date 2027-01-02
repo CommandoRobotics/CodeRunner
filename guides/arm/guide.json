@@ -213,7 +213,7 @@
 			"find": "^public (final )?(class|interface) ",
 			"text": [
 				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}Constants.java`",
-				"This file holds every number that describes the arm, such as how long it is. Each number has a name that starts with `k`, which is short for *constant*: a number that doesn't change while the robot runs.",
+				"This file holds every number that describes the arm, such as how long it is. Each number has a name that starts with `k`, which is short for **constant**: a number that doesn't change while the robot runs.",
 				"The lines between `/**` and `*/` are **comments**. They're notes for people. The robot skips them."
 			],
 			"action": "Press **Next** to see the second file."
@@ -226,7 +226,7 @@
 			"find": "^public (final )?(class|interface) ",
 			"text": [
 				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}Hardware.java`",
-				"This short file lists what any arm must be able to do: get pushed by its motor, and say what angle it's at. It doesn't say *how*. The next two files do that, in two different ways."
+				"This short file lists what any arm must be able to do: get pushed by its motor, and say what angle it's at. It doesn't say how. The next two files do that, in two different ways."
 			],
 			"action": "Press **Next** to see the third file."
 		},
@@ -821,7 +821,7 @@
 			"file": "robot",
 			"find": "// SLOT: {{slot}} subsystem",
 			"text": [
-				"This line creates your arm and gives it the name `{{name}}`. WPILib, the code library every FRC team uses, starts names like this with `m_`. It's short for *member*: something that belongs to this file."
+				"This line creates your arm and gives it the name `{{name}}`. WPILib, the code library every FRC team uses, starts names like this with `m_`. It's short for **member**: something that belongs to this file."
 			],
 			"action": "Write the code from the **Code to write** box under the highlighted comment, then press **Check and go on**.",
 			"show": "private final {{Class}} {{name}} = new {{Class}}();",
