@@ -36,6 +36,7 @@ const ready: Extract<GuidesStatus, { state: "ready" }> = {
 			title: "Arm",
 			description: "Swings.",
 			example: "Coral-Arm",
+			asksName: true,
 			needs: ["The gear ratio"],
 			blocked: null,
 			options: [

@@ -152,7 +152,9 @@ export function GuidePage({
 			</section>
 			<div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
 				<p className="text-[12.5px] text-muted-foreground">
-					Next: name it and answer a few questions.
+					{guide?.asksName
+						? "Next: name it and answer a few questions."
+						: "Next: answer a few questions."}
 				</p>
 				<button
 					type="button"

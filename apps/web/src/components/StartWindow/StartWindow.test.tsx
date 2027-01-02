@@ -74,6 +74,7 @@ const arm = {
 	title: "Arm",
 	description: "Swings.",
 	example: "Coral-Arm",
+	asksName: true,
 	needs: [],
 	blocked: null,
 	options: [],

@@ -1,0 +1,1645 @@
+{
+	"id": "swerve",
+	"title": "Swerve drive",
+	"description": "The robot's wheels. For MK4i modules, which can drive in any direction.",
+	"example": "Drive",
+	"asksName": false,
+	"libraries": [
+		{
+			"file": "Phoenix6",
+			"name": "Phoenix 6"
+		},
+		{
+			"file": "Studica",
+			"name": "Studica"
+		}
+	],
+	"needs": [
+		"A tape measure, or the distances between the wheels",
+		"A mentor who can answer the questions above, if you can't",
+		"Some time. You can stop whenever you like and pick it up again later.",
+		"No robot yet? The first half works without one."
+	],
+	"options": [
+		{
+			"id": "gears",
+			"label": "Which drive gears do the MK4i modules have?",
+			"help": "Ask a mentor. It's on the order, and can't be seen from outside. The 2025 robot had L2.",
+			"choices": [
+				{
+					"id": "l1",
+					"label": "L1 (8.14:1)",
+					"words": {
+						"gearName": "L1",
+						"driveRatio": "8.14"
+					}
+				},
+				{
+					"id": "l2",
+					"label": "L2 (6.75:1)",
+					"words": {
+						"gearName": "L2",
+						"driveRatio": "6.75"
+					}
+				},
+				{
+					"id": "l3",
+					"label": "L3 (6.12:1)",
+					"words": {
+						"gearName": "L3",
+						"driveRatio": "6.12"
+					}
+				}
+			]
+		},
+		{
+			"id": "drivemotor",
+			"label": "Which motors drive the wheels?",
+			"help": "Look for a label on the motor, or ask a mentor or the mechanical team.",
+			"choices": [
+				{
+					"id": "neo",
+					"label": "NEO (V1.1)",
+					"words": {
+						"driveMotorName": "NEO",
+						"driveMotorModel": "DCMotor.getNEO(1)",
+						"driveMotorRpm": "5676.0"
+					}
+				},
+				{
+					"id": "neo2",
+					"label": "NEO 2.0",
+					"words": {
+						"driveMotorName": "NEO 2.0",
+						"driveMotorModel": "DCMotor.getNEO(1)",
+						"driveMotorRpm": "5676.0"
+					}
+				},
+				{
+					"id": "vortex",
+					"label": "NEO Vortex",
+					"words": {
+						"driveMotorName": "NEO Vortex",
+						"driveMotorModel": "DCMotor.getNeoVortex(1)",
+						"driveMotorRpm": "6784.0"
+					}
+				}
+			]
+		},
+		{
+			"id": "drivecontroller",
+			"label": "Which motor controllers are the drive motors wired to?",
+			"help": "The small box between the battery wires and the motor.",
+			"choices": [
+				{
+					"id": "max",
+					"label": "SPARK MAX",
+					"note": "A NEO Vortex needs REV's Solo Adapter to work with a SPARK MAX.",
+					"words": {
+						"DriveSpark": "SparkMax",
+						"driveSparkName": "SPARK MAX"
+					}
+				},
+				{
+					"id": "flex",
+					"label": "SPARK Flex",
+					"note": "Any motor except a NEO Vortex needs REV's Flex Dock to work with a SPARK Flex.",
+					"words": {
+						"DriveSpark": "SparkFlex",
+						"driveSparkName": "SPARK Flex"
+					}
+				}
+			]
+		},
+		{
+			"id": "steermotor",
+			"label": "Which motors steer the wheels?",
+			"help": "Look for a label on the motor, or ask a mentor or the mechanical team.",
+			"choices": [
+				{
+					"id": "neo",
+					"label": "NEO (V1.1)",
+					"words": {
+						"steerMotorName": "NEO",
+						"steerMotorModel": "DCMotor.getNEO(1)"
+					}
+				},
+				{
+					"id": "neo2",
+					"label": "NEO 2.0",
+					"words": {
+						"steerMotorName": "NEO 2.0",
+						"steerMotorModel": "DCMotor.getNEO(1)"
+					}
+				},
+				{
+					"id": "vortex",
+					"label": "NEO Vortex",
+					"words": {
+						"steerMotorName": "NEO Vortex",
+						"steerMotorModel": "DCMotor.getNeoVortex(1)"
+					}
+				}
+			]
+		},
+		{
+			"id": "steercontroller",
+			"label": "Which motor controllers are the steering motors wired to?",
+			"help": "Often the same kind as the drive motors', but check.",
+			"choices": [
+				{
+					"id": "max",
+					"label": "SPARK MAX",
+					"note": "A NEO Vortex needs REV's Solo Adapter to work with a SPARK MAX.",
+					"words": {
+						"SteerSpark": "SparkMax",
+						"steerSparkName": "SPARK MAX"
+					}
+				},
+				{
+					"id": "flex",
+					"label": "SPARK Flex",
+					"note": "Any motor except a NEO Vortex needs REV's Flex Dock to work with a SPARK Flex.",
+					"words": {
+						"SteerSpark": "SparkFlex",
+						"steerSparkName": "SPARK Flex"
+					}
+				}
+			]
+		},
+		{
+			"id": "gyro",
+			"label": "Which gyro does the robot have?",
+			"help": "A gyro is a sensor that knows which way the robot faces.",
+			"choices": [
+				{
+					"id": "navx",
+					"label": "navX",
+					"note": "It must be plugged into the big port in the middle of the roboRIO.",
+					"words": {
+						"gyroName": "navX",
+						"gyroClass": "GyroIONavX"
+					}
+				},
+				{
+					"id": "pigeon2",
+					"label": "Pigeon 2",
+					"note": "It's wired to the CAN bus, like the motor controllers.",
+					"words": {
+						"gyroName": "Pigeon 2",
+						"gyroClass": "GyroIOPigeon2"
+					}
+				}
+			]
+		}
+	],
+	"slots": [
+		{
+			"id": "swerve",
+			"words": {
+				"controller": "m_driverController",
+				"person": "the driver",
+				"port": "0",
+				"portName": "Driver"
+			}
+		}
+	],
+	"files": {
+		"constants": ["DriveConstants.java", "DriveConstants.java"],
+		"drive": ["Drive.java", "Drive.java"],
+		"commands": ["DriveCommands.java", "DriveCommands.java"],
+		"module": ["Module.java", "Module.java"],
+		"moduleio": ["ModuleIO.java", "ModuleIO.java"],
+		"modulereal": ["ModuleIOSpark.java", "ModuleIOSpark.java"],
+		"modulesim": ["ModuleIOSim.java", "ModuleIOSim.java"],
+		"gyro": ["GyroIO.java", "GyroIO.java"],
+		"gyroreal": ["GyroIOReal.java", "{{gyroClass}}.java"],
+		"thread": ["SparkOdometryThread.java", "SparkOdometryThread.java"],
+		"util": ["SparkUtil.java", "SparkUtil.java"],
+		"license": ["AdvantageKit-License.md", "AdvantageKit-License.md"]
+	},
+	"steps": [
+		{
+			"id": "welcome",
+			"section": "Look around",
+			"title": "Welcome!",
+			"type": "read",
+			"text": [
+				"Your robot has a **swerve drive**: four wheels that can each point in any direction. So the robot can slide sideways, or spin while it moves. Most robots and cars can't do that.",
+				"Swerve code is hard to write, so teams share it. I've added code from team 6328, Mechanical Advantage, which many teams use. Your job is to describe **our** robot to it, connect it to the controller, try it, and measure the real robot."
+			],
+			"action": "Press **Next** to start."
+		},
+		{
+			"id": "module",
+			"title": "What a swerve module is",
+			"type": "read",
+			"text": [
+				"Each wheel sits in a **module**. We have four, one near each corner. Every module has three parts that our code talks to:",
+				"The **drive motor** spins the wheel. The **steering motor** points the wheel. The **CANcoder** is a sensor that knows which way the wheel points, even after the robot has been switched off."
+			],
+			"action": "Remember those three parts, then press **Next**. You'll need them soon."
+		},
+		{
+			"id": "file-constants",
+			"title": "The file you will change: the numbers",
+			"type": "read",
+			"file": "constants",
+			"marker": "front-left-ids",
+			"text": [
+				"This is `src/main/java/frc/robot/subsystems/drive/DriveConstants.java`. It holds every number that describes the drive. It's the only one of the new files you'll change.",
+				"Each number has a name, such as `kTrackWidthInches`. Numbers that stay the same while the robot runs are called **constants**, and their names start with `k`. The gray or green text beside them is a **comment**: notes for people, which the robot ignores."
+			],
+			"action": "Look over the file, then press **Next**."
+		},
+		{
+			"id": "file-module",
+			"title": "The files for one wheel",
+			"type": "read",
+			"file": "module",
+			"find": "public class Module",
+			"text": [
+				"`Module.java` runs one wheel. The robot uses it four times.",
+				"`ModuleIOSpark.java` talks to the real motors. `ModuleIOSim.java` is a pretend wheel, so you can try everything on this screen without a robot.",
+				"Red marks beside these files are fine for now. They go away once you've started the robot for the first time."
+			],
+			"action": "You don't need to change these. Press **Next**."
+		},
+		{
+			"id": "file-drive",
+			"title": "The file for the whole drive",
+			"type": "read",
+			"file": "drive",
+			"find": "public class Drive",
+			"text": [
+				"`Drive.java` is the boss of the four wheels. You ask it to move the robot, and it works out what each wheel has to do.",
+				"It also keeps track of where the robot is, using the wheels and the **gyro**. A gyro is a sensor that knows how far the robot has turned. Ours is a {{gyroName}}."
+			],
+			"action": "You don't need to change this one either. Press **Next**."
+		},
+		{
+			"id": "file-commands",
+			"title": "The file for the sticks",
+			"type": "read",
+			"file": "commands",
+			"find": "public class DriveCommands",
+			"text": [
+				"`DriveCommands.java` turns the controller's sticks into movement. A job the robot can do is called a **command**, so that's where the file gets its name.",
+				"It also has two commands that measure the robot. You'll use them near the end."
+			],
+			"action": "That's all the files. Press **Next** to start describing your robot."
+		},
+		{
+			"id": "front-left-drive",
+			"section": "Describe your drive",
+			"title": "Front left: drive motor",
+			"type": "fill",
+			"file": "constants",
+			"marker": "front-left-ids",
+			"text": [
+				"All the motors and sensors on the robot share one pair of wires, called the **CAN bus**. Each one has its own number, a **CAN ID**, so it knows which messages are for it.",
+				"Our team keeps a list of them. At the top of the page, click **Preview**. Then click the box that says **README.md**, and pick **CAN-IDS.md**. Find the **front left** row and the **Drive motor** column. Left and right are the robot's own, as if you were sitting on it and looking forward.",
+				"When you know the number, click **Find it in DriveConstants.java** up here. That selects the `0`, and whatever you type replaces it."
+			],
+			"action": "Type the CAN ID of the front left drive motor, then press **Check and go on**.",
+			"hint": "**Preview** is at the top of the page, beside **AdvantageScope** and **PathPlanner**. If the list and a label on the robot don't match, ask a mentor which one is right.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kFrontLeftDriveCanId"
+				}
+			],
+			"answer": {
+				"kFrontLeftDriveCanId": "1"
+			}
+		},
+		{
+			"id": "front-left-steer",
+			"title": "Front left: steering motor",
+			"type": "fill",
+			"file": "constants",
+			"marker": "front-left-ids",
+			"text": [
+				"Same wheel, next part. The steering motor points the wheel. Its number is in the next column of the list, under **Steering motor**."
+			],
+			"action": "Type the CAN ID of the front left steering motor, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kFrontLeftSteerCanId"
+				}
+			],
+			"answer": {
+				"kFrontLeftSteerCanId": "5"
+			}
+		},
+		{
+			"id": "front-left-cancoder",
+			"title": "Front left: CANcoder",
+			"type": "fill",
+			"file": "constants",
+			"marker": "front-left-ids",
+			"text": [
+				"Now the sensor. Its number is in the last column, under **CANcoder**. That's one wheel done after this!"
+			],
+			"action": "Type the CAN ID of the front left CANcoder, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kFrontLeftCancoderCanId"
+				}
+			],
+			"answer": {
+				"kFrontLeftCancoderCanId": "9"
+			}
+		},
+		{
+			"id": "front-right-drive",
+			"title": "Front right: drive motor",
+			"type": "fill",
+			"file": "constants",
+			"marker": "front-right-ids",
+			"text": [
+				"On to the second wheel. Move down one row in the list, to **Front right**."
+			],
+			"action": "Type the CAN ID of the front right drive motor, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kFrontRightDriveCanId"
+				}
+			],
+			"answer": {
+				"kFrontRightDriveCanId": "2"
+			}
+		},
+		{
+			"id": "front-right-steer",
+			"title": "Front right: steering motor",
+			"type": "fill",
+			"file": "constants",
+			"marker": "front-right-ids",
+			"text": [
+				"Stay on the **Front right** row, and read across to **Steering motor**."
+			],
+			"action": "Type the CAN ID of the front right steering motor, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kFrontRightSteerCanId"
+				}
+			],
+			"answer": {
+				"kFrontRightSteerCanId": "6"
+			}
+		},
+		{
+			"id": "front-right-cancoder",
+			"title": "Front right: CANcoder",
+			"type": "fill",
+			"file": "constants",
+			"marker": "front-right-ids",
+			"text": [
+				"Stay on the **Front right** row, and read across to **CANcoder**."
+			],
+			"action": "Type the CAN ID of the front right CANcoder, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kFrontRightCancoderCanId"
+				}
+			],
+			"answer": {
+				"kFrontRightCancoderCanId": "10"
+			}
+		},
+		{
+			"id": "back-left-drive",
+			"title": "Back left: drive motor",
+			"type": "fill",
+			"file": "constants",
+			"marker": "back-left-ids",
+			"text": [
+				"You know how this works now. Two wheels to go, so here's the **Back left** row."
+			],
+			"action": "Type the CAN ID of the back left drive motor, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kBackLeftDriveCanId"
+				}
+			],
+			"answer": {
+				"kBackLeftDriveCanId": "3"
+			}
+		},
+		{
+			"id": "back-left-steer",
+			"title": "Back left: steering motor",
+			"type": "fill",
+			"file": "constants",
+			"marker": "back-left-ids",
+			"text": [
+				"Stay on the **Back left** row, and read across to **Steering motor**."
+			],
+			"action": "Type the CAN ID of the back left steering motor, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kBackLeftSteerCanId"
+				}
+			],
+			"answer": {
+				"kBackLeftSteerCanId": "7"
+			}
+		},
+		{
+			"id": "back-left-cancoder",
+			"title": "Back left: CANcoder",
+			"type": "fill",
+			"file": "constants",
+			"marker": "back-left-ids",
+			"text": [
+				"Stay on the **Back left** row, and read across to **CANcoder**."
+			],
+			"action": "Type the CAN ID of the back left CANcoder, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kBackLeftCancoderCanId"
+				}
+			],
+			"answer": {
+				"kBackLeftCancoderCanId": "11"
+			}
+		},
+		{
+			"id": "back-right-drive",
+			"title": "Back right: drive motor",
+			"type": "fill",
+			"file": "constants",
+			"marker": "back-right-ids",
+			"text": ["Last wheel: **Back right**."],
+			"action": "Type the CAN ID of the back right drive motor, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kBackRightDriveCanId"
+				}
+			],
+			"answer": {
+				"kBackRightDriveCanId": "4"
+			}
+		},
+		{
+			"id": "back-right-steer",
+			"title": "Back right: steering motor",
+			"type": "fill",
+			"file": "constants",
+			"marker": "back-right-ids",
+			"text": [
+				"Stay on the **Back right** row, and read across to **Steering motor**."
+			],
+			"action": "Type the CAN ID of the back right steering motor, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kBackRightSteerCanId"
+				}
+			],
+			"answer": {
+				"kBackRightSteerCanId": "8"
+			}
+		},
+		{
+			"id": "back-right-cancoder",
+			"title": "Back right: CANcoder",
+			"type": "fill",
+			"file": "constants",
+			"marker": "back-right-ids",
+			"text": [
+				"Number 12 of 12, and then every motor and sensor on the drive has its number. Stay on the **Back right** row, under **CANcoder**."
+			],
+			"action": "Type the CAN ID of the back right CANcoder, then press **Check and go on**.",
+			"hint": "The list is **CAN-IDS.md**, in **Preview**. Check that you're on the right row and in the right column.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kBackRightCancoderCanId"
+				}
+			],
+			"answer": {
+				"kBackRightCancoderCanId": "12"
+			}
+		},
+		{
+			"id": "gyro-id",
+			"title": "The gyro",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gyro-id",
+			"when": {
+				"gyro": "pigeon2"
+			},
+			"text": [
+				"The Pigeon gyro is on the CAN bus too. Its number is in the second table of the list, under **Everything else**."
+			],
+			"action": "Type the CAN ID of the **gyro**, then press **Check and go on**.",
+			"hint": "Look in **CAN-IDS.md**, in **Preview**, for the row that says Gyro.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kPigeonCanId"
+				}
+			],
+			"answer": {
+				"kPigeonCanId": "13"
+			}
+		},
+		{
+			"id": "track-width",
+			"title": "How wide apart the wheels are",
+			"type": "fill",
+			"file": "constants",
+			"marker": "track-width",
+			"text": [
+				"The code needs to know where the wheels are. First, left to right: measure from the **center** of the front left wheel to the **center** of the front right wheel.",
+				"Point both wheels straight ahead first. It doesn't matter how wide the frame is, only the wheels."
+			],
+			"action": "Type the distance in inches, then press **Check and go on**.",
+			"hint": "No robot yet? Ask the mechanical team for the number from their drawing. Centers are hard to find, so here's a trick: measure from the left edge of one wheel to the left edge of the other. It's the same distance.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kTrackWidthInches",
+					"min": 10,
+					"max": 40
+				}
+			],
+			"answer": {
+				"kTrackWidthInches": "22.5"
+			}
+		},
+		{
+			"id": "wheel-base",
+			"title": "How far apart front and back are",
+			"type": "fill",
+			"file": "constants",
+			"marker": "wheel-base",
+			"text": [
+				"Now front to back: from the center of the front left wheel to the center of the back left wheel. On a square robot, it's the same number as before."
+			],
+			"action": "Type the distance in inches, then press **Check and go on**.",
+			"hint": "Measure from the front edge of one wheel to the front edge of the other. Keep the wheels pointing straight ahead.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kWheelBaseInches",
+					"min": 10,
+					"max": 40
+				}
+			],
+			"answer": {
+				"kWheelBaseInches": "24.25"
+			}
+		},
+		{
+			"id": "wheel-diameter",
+			"title": "How big the wheels are",
+			"type": "fill",
+			"file": "constants",
+			"marker": "wheel-diameter",
+			"text": [
+				"Measure straight across a wheel, from one side to the other. That's its **diameter**. New wheels on our modules are 4 inches. Worn ones are smaller.",
+				"An estimate is fine today. Later, the robot will measure its own wheels."
+			],
+			"action": "Type the diameter in inches, such as `4.0`, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kWheelDiameterInches",
+					"min": 3,
+					"max": 4.5
+				}
+			],
+			"answer": {
+				"kWheelDiameterInches": "4.0"
+			}
+		},
+		{
+			"id": "gear-ratios",
+			"title": "Gears: already filled in",
+			"type": "read",
+			"file": "constants",
+			"marker": "gear-ratios",
+			"line": "kDriveGearRatio",
+			"text": [
+				"Motors spin fast but weakly, and gears trade that speed for strength. A **gear ratio** says how many times the motor turns for one turn of the wheel. You said the modules have {{gearName}} gears, so the drive ratio is {{driveRatio}}.",
+				"Look at the steering ratio, `150.0 / 7.0`. The `.0` matters. For Java, `150 / 7` is a whole number, 21. Last year's robot lost the rest that way, and its wheels never pointed quite right."
+			],
+			"action": "Nothing to type here. Press **Next**."
+		},
+		{
+			"id": "top-speed",
+			"title": "Top speed: worked out for you",
+			"type": "read",
+			"file": "constants",
+			"marker": "top-speed",
+			"line": "kDriverSpeed",
+			"text": [
+				"From the motor, the gears and the wheel, the code works out how fast a perfect robot would go. A real robot is a bit slower, so you'll measure it later.",
+				"`kDriverSpeed` is how much of that speed the driver gets. We'll turn it down before the real robot moves for the first time."
+			],
+			"action": "Nothing to type here. Press **Next**."
+		},
+		{
+			"id": "current-limits",
+			"title": "Keeping the motors safe",
+			"type": "read",
+			"file": "constants",
+			"marker": "current-limits",
+			"text": [
+				"A motor that pushes against something it can't move gets hot, and can burn out. So the motor controllers limit the **electric current**, which is measured in amps.",
+				"The limits here are safe ones to start with: 50 amps to drive, and 20 to steer."
+			],
+			"action": "Nothing to type here. Press **Next**."
+		},
+		{
+			"id": "import",
+			"section": "Connect it to the robot",
+			"title": "Tell the robot about the drive",
+			"type": "type",
+			"file": "robot",
+			"find": "// SLOT: swerve import",
+			"text": [
+				"We've jumped to another file: `src/main/java/frc/robot/RobotContainer.java`. This is where all the parts of the robot come together.",
+				"Each part has its own places in this file, marked **SLOT**, so several people can add parts without getting in each other's way. The first place is for an **import**, which tells this file where to find your drive."
+			],
+			"action": "Write the code from the **Code to write** box on a new line under the highlighted comment, then press **Check and go on**.",
+			"show": "import frc.robot.subsystems.drive.Drive;",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "import\\s+frc\\.robot\\.subsystems\\.drive\\.Drive\\s*;",
+					"message": "I can't find that import yet. Compare it with the **Code to write** box. Capital letters matter."
+				}
+			],
+			"answer": {
+				"after": "// SLOT: swerve import",
+				"insert": "import frc.robot.subsystems.drive.Drive;"
+			}
+		},
+		{
+			"id": "add-drive",
+			"title": "Put the drive on the robot",
+			"type": "type",
+			"file": "robot",
+			"find": "// SLOT: swerve subsystem",
+			"text": [
+				"This line creates your drive and gives it the name `m_drive`. Names like this start with `m_`, which is short for **member**: something that belongs to this file."
+			],
+			"action": "Write the code from the **Code to write** box under the highlighted comment, then press **Check and go on**.",
+			"show": "private final Drive m_drive = new Drive();",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "\\bDrive\\s+m_drive\\s*=\\s*new\\s+Drive\\(\\)\\s*;",
+					"message": "The robot doesn't have `m_drive` yet. Compare your line with the **Code to write** box."
+				}
+			],
+			"answer": {
+				"after": "// SLOT: swerve subsystem",
+				"insert": "  private final Drive m_drive = new Drive();"
+			}
+		},
+		{
+			"id": "sticks",
+			"title": "Drive with the sticks",
+			"type": "type",
+			"file": "robot",
+			"find": "// SLOT: swerve buttons",
+			"text": [
+				"A **default command** is what a part does whenever it has nothing else to do. For the drive, that's following the driver's sticks.",
+				"The left stick moves the robot. The right stick turns it."
+			],
+			"action": "Write the code from the **Code to write** box under the highlighted comment, then press **Check and go on**.",
+			"show": "m_drive.setDefaultCommand(m_drive.sticksCommand(m_driverController));",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "m_drive\\.setDefaultCommand\\(\\s*m_drive\\.sticksCommand\\(\\s*m_driverController\\s*\\)\\s*\\)\\s*;",
+					"message": "The sticks don't drive the robot yet. Compare your line with the **Code to write** box, and count the `)` at the end."
+				}
+			],
+			"answer": {
+				"after": "// SLOT: swerve buttons[^\\n]*",
+				"insert": "    m_drive.setDefaultCommand(m_drive.sticksCommand(m_driverController));"
+			}
+		},
+		{
+			"id": "lock-button",
+			"title": "A button to lock the wheels",
+			"type": "type",
+			"file": "robot",
+			"find": "m_drive\\.sticksCommand",
+			"text": [
+				"When another robot pushes ours, it helps to turn the wheels so they make an **X**. Then it's very hard to push.",
+				"Read this line from left to right: when the driver's **X** button (`x`) is pressed, lock the wheels."
+			],
+			"action": "Write the code from the **Code to write** box under your last line, then press **Check and go on**.",
+			"show": "m_driverController.x().onTrue(m_drive.lockWheelsCommand());",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "m_driverController\\.x\\(\\)\\.onTrue\\(\\s*m_drive\\.lockWheelsCommand\\(\\)\\s*\\)\\s*;",
+					"message": "The **X** button doesn't lock the wheels yet. Compare your line with the **Code to write** box."
+				}
+			],
+			"answer": {
+				"after": "m_drive\\.setDefaultCommand[^\\n]*",
+				"insert": "    m_driverController.x().onTrue(m_drive.lockWheelsCommand());"
+			}
+		},
+		{
+			"id": "forward-button",
+			"title": "A button for \"this way is forward\"",
+			"type": "repeat",
+			"file": "robot",
+			"find": "m_drive\\.lockWheelsCommand",
+			"text": [
+				"Push the stick away from you, and the robot moves away from you, whichever way it faces. To do that, it has to know which way \"away\" is. If it gets that wrong, the driver turns the robot to face away and presses **Start**.",
+				"The Start button is `start` in code."
+			],
+			"action": "Write the Start line under the X line, then press **Check and go on**.",
+			"show": "m_driverController.start().onTrue(m_drive.resetForwardCommand());",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "m_driverController\\.start\\(\\)\\.onTrue\\(\\s*m_drive\\.resetForwardCommand\\(\\)\\s*\\)\\s*;",
+					"message": "The **Start** button doesn't reset forward yet. It should look like the X line, with `start` and `resetForwardCommand`."
+				}
+			],
+			"answer": {
+				"after": "m_driverController\\.x\\(\\)[^\\n]*",
+				"insert": "    m_driverController.start().onTrue(m_drive.resetForwardCommand());"
+			}
+		},
+		{
+			"id": "slow-button",
+			"title": "A button to go slowly",
+			"type": "write",
+			"file": "robot",
+			"find": "m_drive\\.resetForwardCommand",
+			"text": [
+				"Now one on your own. While the driver holds the **left bumper**, which is `leftBumper` in code, the robot should go slowly.",
+				"Two things are different from the lines above. Use `whileTrue` in place of `onTrue`, because it should only last while the button is held. And the command is `slowSticksCommand(m_driverController)`, because it needs to know which sticks to follow."
+			],
+			"action": "Write the left bumper line under the Start line, then press **Check and go on**. Stuck? Click **Hint**.",
+			"show": "m_driverController.leftBumper().whileTrue(m_drive.slowSticksCommand(m_driverController));",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "m_driverController\\.leftBumper\\(\\)\\.whileTrue\\(\\s*m_drive\\.slowSticksCommand\\(\\s*m_driverController\\s*\\)\\s*\\)\\s*;",
+					"message": "The **left bumper** doesn't slow the robot yet. It needs `leftBumper()`, `whileTrue` and `slowSticksCommand(m_driverController)`."
+				}
+			],
+			"hint": "Copy the Start line and paste it below. Change `start` to `leftBumper`, `onTrue` to `whileTrue`, and `resetForwardCommand()` to `slowSticksCommand(m_driverController)`. The line ends with `));`.",
+			"answer": {
+				"after": "m_driverController\\.start\\(\\)[^\\n]*",
+				"insert": "    m_driverController.leftBumper().whileTrue(m_drive.slowSticksCommand(m_driverController));"
+			}
+		},
+		{
+			"id": "measure-buttons",
+			"title": "Buttons that measure the robot",
+			"type": "type",
+			"file": "robot",
+			"find": "m_drive\\.slowSticksCommand",
+			"text": [
+				"The last line adds two buttons that help you measure the robot. They only work in **Test** mode, never in a match, and only while you hold them. Let go, and the robot stops."
+			],
+			"action": "Write the code from the **Code to write** box under your last line, then press **Check and go on**.",
+			"show": "m_drive.addMeasuringButtons(m_driverController);",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "m_drive\\.addMeasuringButtons\\(\\s*m_driverController\\s*\\)\\s*;",
+					"message": "The measuring buttons aren't there yet. Compare your line with the **Code to write** box."
+				}
+			],
+			"answer": {
+				"after": "m_driverController\\.leftBumper\\(\\)[^\\n]*",
+				"insert": "    m_drive.addMeasuringButtons(m_driverController);"
+			}
+		},
+		{
+			"id": "run",
+			"section": "See it move",
+			"title": "Start the pretend robot",
+			"type": "do",
+			"text": [
+				"Your code is ready to try! The **Driver Station** is the panel at the bottom of the screen.",
+				"Starting takes a while, because your code has to be turned into something the robot can run. That's called **building**. The **Console** tab shows how it's going. The first time can take a few minutes. Nothing works until it's done."
+			],
+			"action": "Press **Start**, wait until the **Robot Code** light turns green, then press **Check and go on**.",
+			"hint": "If the Console says `BUILD FAILED`, look for the first line with `error:`. It names a file and a line number. A missing `;` or `)` is the most common mistake.",
+			"checks": [
+				{
+					"kind": "running"
+				}
+			]
+		},
+		{
+			"id": "swerve-tab",
+			"title": "Open a place for the wheels",
+			"type": "do",
+			"text": [
+				"**AdvantageScope** is the panel on the right. It shows what the robot is doing. If you still see the CAN ID list there, click **AdvantageScope** at the top of the page."
+			],
+			"action": "In AdvantageScope, press **+** at the top right and pick **Swerve**.",
+			"done": "I have a Swerve tab"
+		},
+		{
+			"id": "find-values",
+			"title": "Find your drive's values",
+			"type": "do",
+			"text": [
+				"The robot sends out lots of values. Let's find the ones from your drive."
+			],
+			"action": "In AdvantageScope's search box, type `Actual Wheels`, then click the result that ends in `Drive/Actual Wheels`.",
+			"done": "I see Actual Wheels in the list"
+		},
+		{
+			"id": "actual-wheels",
+			"title": "Show the wheels",
+			"type": "do",
+			"text": [
+				"`Actual Wheels` is what the four wheels are really doing. Each one will be drawn as an arrow: it points where the wheel points, and it's longer when the wheel is faster."
+			],
+			"action": "Drag `Actual Wheels` from the list on the left into the **Sources** box at the bottom.",
+			"hint": "Press the mouse button on the words `Actual Wheels`, hold it down, move to the box, and let go.",
+			"done": "Actual Wheels is under Sources"
+		},
+		{
+			"id": "wanted-wheels",
+			"title": "Show what you ask for",
+			"type": "do",
+			"text": [
+				"`Wanted Wheels` is what the code asks the wheels to do. When a drive works well, the two sets of arrows match."
+			],
+			"action": "Search for `Wanted Wheels`, click the result that ends in `Drive/Wanted Wheels`, then drag it into the **Sources** box too.",
+			"done": "Both names are under Sources"
+		},
+		{
+			"id": "field-tab",
+			"title": "Open a map of the field",
+			"type": "do",
+			"text": ["The arrows show the wheels. A map shows where the robot goes."],
+			"action": "Press **+** at the top right again and pick **2D Field**.",
+			"done": "I can see a field"
+		},
+		{
+			"id": "field-pose",
+			"title": "Put the robot on the map",
+			"type": "do",
+			"text": [
+				"`Robot Pose` is where the robot thinks it is, and which way it faces."
+			],
+			"action": "Search for `Robot Pose`, click the result that ends in `Drive/Robot Pose`, then drag it into the **Poses** box at the bottom.",
+			"hint": "It's a small blue square with an arrow, near the top right corner of the map. The arrow shows which way the robot faces.",
+			"done": "I can see a robot on the field"
+		},
+		{
+			"id": "controls",
+			"title": "Turn your keyboard into a controller",
+			"type": "do",
+			"text": [
+				"You don't need a real Xbox controller. Your keyboard can stand in for one.",
+				"Robots usually have two people at the controls: a **driver**, who drives, and an **operator**, who works the arms. You're the driver now."
+			],
+			"action": "Click the **gamepad icon** at the bottom left. Set **Use as** to **Driver**, click **Keyboard**, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "controls"
+				}
+			]
+		},
+		{
+			"id": "enable",
+			"title": "Let the robot move",
+			"type": "do",
+			"text": [
+				"A robot never moves until someone **enables** it. That keeps people safe. **Teleop** is the mode where people control it."
+			],
+			"action": "In the Driver Station, pick **Teleop**, press **Enable**, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "enabled"
+				}
+			]
+		},
+		{
+			"id": "drive",
+			"title": "Drive!",
+			"type": "do",
+			"text": [
+				"Click the **controller picture** at the bottom right, so that your keys go to the robot. It says **Keys active** when they do.",
+				"**W**, **A**, **S** and **D** are the left stick, which moves the robot. It starts in the top right corner of the map, next to the blue drivers. Forward is away from them, so **W** goes left on the map, and **A** goes down. It's fast, so use short taps."
+			],
+			"action": "Tap **W** a few times, then **A**, and watch the robot on the map.",
+			"hint": "Nothing moves? If it says **Focus lost**, click the controller picture again. Then check that the robot is enabled and the **Robot Code** light is green. If the robot leaves the map, drive back with **S** or **D**.",
+			"done": "The robot moves on the map"
+		},
+		{
+			"id": "turn",
+			"title": "Turn",
+			"type": "do",
+			"text": [
+				"The **left** and **right arrow** keys are the right stick, which turns the robot. Try it while you hold **W**, too. A swerve robot can do both at once."
+			],
+			"action": "Tap the **left arrow** and **right arrow** keys, and watch the robot turn.",
+			"done": "The robot turns"
+		},
+		{
+			"id": "field-forward",
+			"title": "Forward stays forward",
+			"type": "do",
+			"text": [
+				"The robot still moves away from the driver, toward the left side of the map, even when it faces another way. The gyro makes that possible.",
+				"Drivers like this, because they never have to think about which way the robot faces."
+			],
+			"action": "Turn the robot about a quarter turn, then tap **W**.",
+			"done": "It still moves to the left"
+		},
+		{
+			"id": "reset-forward",
+			"title": "Reset forward",
+			"type": "do",
+			"text": [
+				"**Y** on your keyboard is the controller's **Start** button. It makes the way the robot faces right now count as forward. The robot on the map jumps, so that it faces left again.",
+				"On a real robot, you only press it after turning the robot to face away from you."
+			],
+			"action": "Press **Y**, and watch the robot on the map.",
+			"done": "The robot faces left again"
+		},
+		{
+			"id": "lock",
+			"title": "Lock the wheels",
+			"type": "do",
+			"text": [
+				"Click the **Swerve** tab, then click the controller picture again so your keys work.",
+				"**J** on your keyboard is the controller's **X** button. The wheels should turn to make an X, and stay that way until you drive."
+			],
+			"action": "Press **J** and watch the wheels.",
+			"hint": "The arrows are very short while the wheels stand still, so look closely. Drive a little first if you can't see them.",
+			"done": "The wheels make an X"
+		},
+		{
+			"id": "slow",
+			"title": "Go slowly",
+			"type": "do",
+			"text": [
+				"**E** on your keyboard is the left bumper. Hold it while you drive, and the arrows should be much shorter."
+			],
+			"action": "Hold **W**, then hold **E** as well.",
+			"done": "It slows down while I hold E"
+		},
+		{
+			"id": "gains",
+			"section": "Practice measuring",
+			"title": "What the numbers mean",
+			"type": "read",
+			"file": "constants",
+			"marker": "drive-gains",
+			"text": [
+				"The robot drives already, but the real one will need some numbers of its own. Finding them is called **tuning**:",
+				"**S** (static): the volts that only just get the robot moving. **V** (velocity, which means speed): the extra volts for going faster. People call them **kS** and **kV**.",
+				"**P** (proportional): extra push when a wheel isn't doing what it should. Further off means more push. People call it **kP**."
+			],
+			"action": "Read what each one does, then press **Next**."
+		},
+		{
+			"id": "test-mode",
+			"title": "Switch to Test mode",
+			"type": "do",
+			"text": [
+				"The robot can measure kS and kV by itself. Let's practice here, where nothing can go wrong. The measuring buttons only work in **Test** mode."
+			],
+			"action": "Press **Disable**, pick **Test**, then press **Enable**.",
+			"done": "It's enabled in Test mode"
+		},
+		{
+			"id": "practice-hold",
+			"title": "Measure kS and kV",
+			"type": "do",
+			"text": [
+				"While you hold **J**, which is the controller's X button, the wheels point forward for 2 seconds. Then the robot drives forward, a little faster every second. When you let go, it works out the numbers."
+			],
+			"action": "Click the controller picture, then hold **J** for about 12 seconds and let go.",
+			"hint": "If you let go too early, nothing is worked out. Just hold it again. Losing **Keys active** also counts as letting go.",
+			"done": "It drove forward, and I let go"
+		},
+		{
+			"id": "practice-read",
+			"title": "Read the numbers",
+			"type": "do",
+			"text": [
+				"The pretend robot has no friction, so its `kS` is close to 0. A real robot's is higher, often between 0.1 and 0.3.",
+				"Don't put these numbers in the code. They belong to the pretend robot."
+			],
+			"action": "In AdvantageScope's search box, type `Measured/kV`, click the result, and find `kS` and `kV` in the list.",
+			"done": "I found kS and kV"
+		},
+		{
+			"id": "practice-disable",
+			"title": "Stop the robot",
+			"type": "do",
+			"text": [
+				"Always disable a robot when you're done with it. It's a good habit to start now."
+			],
+			"action": "Press **Disable**.",
+			"done": "It's disabled"
+		},
+		{
+			"id": "save",
+			"title": "Save your work",
+			"type": "do",
+			"text": [
+				"That's everything you can do without a real robot. Saving puts your code on GitHub, where your mentor and the driving laptop can get it."
+			],
+			"action": "Press **Save** at the top of the page.",
+			"done": "It's saved"
+		},
+		{
+			"id": "robot-wait",
+			"section": "Real robot, on blocks",
+			"title": "Is the robot ready?",
+			"type": "do",
+			"text": [
+				"The rest of this guide needs the real robot, with the drive wired up, and a mentor beside you.",
+				"If it isn't ready, stop here. Close this guide with the **X**. When you come back, click **Switch project**, then **Create from a guide**, and press **Continue** beside your guide. It remembers this step."
+			],
+			"action": "Wait here until the robot is ready and a mentor is with you.",
+			"done": "The robot and a mentor are here"
+		},
+		{
+			"id": "robot-blocks",
+			"title": "Put it on blocks",
+			"type": "do",
+			"text": ["Everyone near the robot needs to know it's about to move."],
+			"action": "Do all four things in the yellow box before going on.",
+			"warning": "Swerve wheels can turn or spin without warning, and can trap fingers. 1: Put the robot on blocks, with all four wheels off the floor. 2: Keep hands, hair and sleeves away from the wheels whenever it's enabled. 3: Everyone wears safety glasses. 4: One person keeps a hand near Enter on the driving laptop, which disables the robot.",
+			"done": "All four are done"
+		},
+		{
+			"id": "robot-ids",
+			"title": "Do the real parts have the right numbers?",
+			"type": "do",
+			"text": [
+				"Each motor controller and CANcoder remembers its own CAN ID. They have to match the list. Parts from an older robot will have old numbers.",
+				"Your mentor can check them with two programs: **REV Hardware Client** for the motor controllers, and **Phoenix Tuner X** for the CANcoders."
+			],
+			"action": "With your mentor, check all 12 numbers against **CAN-IDS.md**, and change any that are different.",
+			"hint": "Turn only one wheel's part at a time to be sure which one you're looking at. Update the label when you change a number.",
+			"done": "All 12 match the list"
+		},
+		{
+			"id": "robot-load",
+			"title": "Load the code onto the robot",
+			"type": "do",
+			"text": [
+				"This website can't talk to the robot. The **driving laptop** does that. On it, open the team's code in WPILib VS Code, switch to your branch, connect to the robot, and choose **Deploy Robot Code**. Deploying means copying your code onto the robot."
+			],
+			"action": "On the driving laptop, deploy your branch to the robot. Ask your mentor to show you the first time.",
+			"done": "The code is on the robot"
+		},
+		{
+			"id": "robot-alerts",
+			"title": "Is everything answering?",
+			"type": "do",
+			"text": [
+				"Keep the robot **disabled** for now. On the driving laptop, open AdvantageScope and connect it to the robot.",
+				"If a motor or sensor doesn't answer, the code sends a message such as \"The front left CANcoder isn't answering.\""
+			],
+			"action": "In the laptop's AdvantageScope, search for `Alerts/errors`, click the first result, and check that the list is empty.",
+			"hint": "A message names the wheel and the part. Check that part's power, its CAN wires, and its number. If many parts are missing at once, look for one loose CAN wire before them.",
+			"done": "There are no errors"
+		},
+		{
+			"id": "robot-steer",
+			"title": "Do the steering sensors count the right way?",
+			"type": "do",
+			"file": "constants",
+			"marker": "directions",
+			"text": [
+				"Still disabled. In AdvantageScope, find `Front Left/Sensor Angle` and `Front Left/Wheel Angle`. Look at the robot from above, and turn the front left wheel by hand a little to the **left**, which is counterclockwise. It's stiff, and that's normal.",
+				"**Both** numbers must go **up**, by about the same amount. They don't have to be equal yet. Going past the end, from 360 to 0 or from 180 to -180, is fine."
+			],
+			"action": "Turn each of the four wheels by hand, and check both of its numbers.",
+			"hint": "`Sensor Angle` goes down: change `kSteerSensorInverted` to the opposite, `true` or `false`. Only `Wheel Angle` goes the wrong way: change `kSteerMotorInverted`. Then save and deploy again. If the amounts are very different, check the steering ratio with your mentor.",
+			"warning": "Don't enable until this is right. Otherwise the wheels will spin around and around.",
+			"done": "Both go up on all four wheels"
+		},
+		{
+			"id": "robot-align",
+			"title": "Line up the wheels",
+			"type": "do",
+			"text": [
+				"Now the code has to learn what \"straight ahead\" is. You'll point all four wheels exactly forward by hand.",
+				"One side of each wheel has a big metal gear, called the **bevel gear**. Turn every wheel so its gear faces the robot's **left** side. Then press a long straight bar against both left wheels, and do the same on the right."
+			],
+			"action": "Point all four wheels straight ahead, with every bevel gear on the left.",
+			"hint": "Take your time. A wheel that's off by 2 degrees makes the robot drift to one side. Don't bump the wheels before you've written down all four numbers.",
+			"done": "All four are lined up"
+		},
+		{
+			"id": "offset-front-left",
+			"title": "Save the angle: front left",
+			"type": "fill",
+			"file": "constants",
+			"marker": "wheel-offsets",
+			"text": [
+				"With the wheels lined up, each sensor shows some number. It's different for every wheel, because of how the sensor was put in. We save it, so the code can take it off.",
+				"I've selected the `0.0` for you."
+			],
+			"action": "Type the `Front Left/Sensor Angle` number, then press **Check and go on**.",
+			"hint": "On the laptop, search for `Front Left/Sensor Angle`. One number after the point is enough, such as `123.4`. Use **Sensor Angle**, not Wheel Angle. If it really says 0, type `0.1`.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kFrontLeftOffsetDeg",
+					"min": 0.05,
+					"max": 360
+				}
+			],
+			"answer": {
+				"kFrontLeftOffsetDeg": "95.5"
+			}
+		},
+		{
+			"id": "offset-front-right",
+			"title": "Save the angle: front right",
+			"type": "fill",
+			"file": "constants",
+			"marker": "wheel-offsets",
+			"text": ["Same again for this wheel. Don't bump the others."],
+			"action": "Type the `Front Right/Sensor Angle` number, then press **Check and go on**.",
+			"hint": "On the laptop, search for `Front Right/Sensor Angle`. One number after the point is enough, such as `123.4`. Use **Sensor Angle**, not Wheel Angle. If it really says 0, type `0.1`.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kFrontRightOffsetDeg",
+					"min": 0.05,
+					"max": 360
+				}
+			],
+			"answer": {
+				"kFrontRightOffsetDeg": "346.4"
+			}
+		},
+		{
+			"id": "offset-back-left",
+			"title": "Save the angle: back left",
+			"type": "fill",
+			"file": "constants",
+			"marker": "wheel-offsets",
+			"text": ["Same again for this wheel. Don't bump the others."],
+			"action": "Type the `Back Left/Sensor Angle` number, then press **Check and go on**.",
+			"hint": "On the laptop, search for `Back Left/Sensor Angle`. One number after the point is enough, such as `123.4`. Use **Sensor Angle**, not Wheel Angle. If it really says 0, type `0.1`.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kBackLeftOffsetDeg",
+					"min": 0.05,
+					"max": 360
+				}
+			],
+			"answer": {
+				"kBackLeftOffsetDeg": "81.9"
+			}
+		},
+		{
+			"id": "offset-back-right",
+			"title": "Save the angle: back right",
+			"type": "fill",
+			"file": "constants",
+			"marker": "wheel-offsets",
+			"text": ["Same again for this wheel. Don't bump the others."],
+			"action": "Type the `Back Right/Sensor Angle` number, then press **Check and go on**.",
+			"hint": "On the laptop, search for `Back Right/Sensor Angle`. One number after the point is enough, such as `123.4`. Use **Sensor Angle**, not Wheel Angle. If it really says 0, type `0.1`.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kBackRightOffsetDeg",
+					"min": 0.05,
+					"max": 360
+				}
+			],
+			"answer": {
+				"kBackRightOffsetDeg": "90.1"
+			}
+		},
+		{
+			"id": "robot-reload",
+			"title": "Use the new angles",
+			"type": "do",
+			"text": [
+				"The robot is still running the old code. Every time you change a number here, it has to be saved, fetched by the laptop, and deployed again.",
+				"Leave the wheels lined up while you do it."
+			],
+			"action": "Press **Save** here. On the driving laptop, get the newest code from GitHub, and deploy it.",
+			"hint": "In WPILib VS Code, the round arrows at the bottom left get the newest code.",
+			"done": "The new code is on the robot"
+		},
+		{
+			"id": "robot-zero",
+			"title": "Check that straight is straight",
+			"type": "do",
+			"text": [
+				"Look at the **Wheel Angle** of each wheel this time. The wheels are still lined up, so all four should be within about 2 degrees of 0."
+			],
+			"action": "Look at the `Wheel Angle` of all four wheels.",
+			"hint": "One is wrong: line that wheel up again, save its `Sensor Angle` once more, and deploy. One is near 180: its bevel gear is on the wrong side.",
+			"done": "All four are close to 0"
+		},
+		{
+			"id": "robot-drive-direction",
+			"title": "Do the wheels count forward?",
+			"type": "do",
+			"file": "constants",
+			"marker": "directions",
+			"line": "kDriveMotorInverted",
+			"text": [
+				"Still disabled. Roll the top of the front left wheel toward the **front** of the robot, the way it turns when the robot drives forward. `Front Left/Distance` must go **up**.",
+				"One full turn is about 12 and a half inches."
+			],
+			"action": "Roll each of the four wheels forward by hand, and check its `Distance`.",
+			"hint": "All four go down: change `kDriveMotorInverted` to the opposite, `true` or `false`, then save and deploy again. Only some go down: those wheels' bevel gears were on the wrong side when you lined them up. Go back and redo them.",
+			"done": "All four go up"
+		},
+		{
+			"id": "robot-gyro",
+			"title": "Does the gyro count the right way?",
+			"type": "do",
+			"text": [
+				"Turn the robot itself a little to the **left**, which is counterclockwise from above. Ask for help lifting it, and put it back on the blocks. `Robot Angle` must go **up**."
+			],
+			"action": "Turn the robot to the left, and watch `Robot Angle`.",
+			"hint": "It goes down or doesn't move: the gyro may be mounted another way, or not plugged in. Tell your mentor, and don't drive yet.",
+			"done": "It goes up"
+		},
+		{
+			"id": "robot-slow",
+			"title": "Turn the speed down",
+			"type": "do",
+			"file": "constants",
+			"marker": "top-speed",
+			"line": "kDriverSpeed",
+			"text": [
+				"The first real moves should be slow, so there's time to stop. `kDriverSpeed` is how much of the top speed the driver gets."
+			],
+			"action": "Change `kDriverSpeed` to `0.2`. Save it, and deploy it from the driving laptop.",
+			"done": "It's set to 0.2, and it's on the robot"
+		},
+		{
+			"id": "robot-first",
+			"title": "First move, on the blocks",
+			"type": "do",
+			"text": [
+				"Use a real Xbox controller, plugged into the driving laptop. Check that everyone is clear, pick **Teleop**, and enable.",
+				"Push the left stick gently forward. All four wheels should point forward and roll forward. Then push it left: all four should point left."
+			],
+			"action": "Push the left stick forward, then left, and watch all four wheels.",
+			"hint": "A wheel spins around and around: disable, and go back to the steering sensor step. One wheel rolls the other way from the rest: its bevel gear was on the wrong side when you saved its angle.",
+			"warning": "Keep hands off the wheels. Be ready to disable.",
+			"done": "All four wheels agree"
+		},
+		{
+			"id": "robot-steer-p",
+			"title": "Tune the steering",
+			"type": "do",
+			"file": "constants",
+			"marker": "steer-gains",
+			"line": "kSteerP",
+			"text": [
+				"In the laptop's AdvantageScope, open a **Line Graph** tab. Put `Front Left/Wanted Angle` and `Front Left/Wheel Angle` on the left axis. Push the stick one way, then another. The second line should follow the first quickly, and stop without shaking.",
+				"Turn on the **slider icon** beside the search box. Under **Tuning**, `Steer kP` starts at `2.0`. If the wheels are lazy, try `2.5`, then `3.0`. If they shake or buzz, try `1.5`, then `1.0`."
+			],
+			"action": "Change `Steer kP` until the wheels turn quickly and stop cleanly.",
+			"hint": "If it already looks good at 2.0, leave it. Shaking that won't go away can also be a loose belt or a loose wheel.",
+			"done": "The wheels turn quickly and stop cleanly"
+		},
+		{
+			"id": "robot-steer-save",
+			"title": "Save the steering number",
+			"type": "fill",
+			"file": "constants",
+			"marker": "steer-gains",
+			"text": [
+				"If you changed `Steer kP`, put your number in the code. The robot forgets it when it restarts. If you left it alone, there's nothing to type.",
+				"Then turn the **slider icon** off on the laptop. While it's on, AdvantageScope's numbers win over the ones in your code."
+			],
+			"action": "Type your `Steer kP` number, or leave it, then press **Check and go on**.",
+			"optional": true,
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kSteerP",
+					"min": 0.1,
+					"max": 10
+				}
+			],
+			"answer": {
+				"kSteerP": "2.5"
+			}
+		},
+		{
+			"id": "robot-floor",
+			"section": "Real robot, on carpet",
+			"title": "Clear some space",
+			"type": "do",
+			"text": [
+				"Time to put the robot on the floor. Use **carpet** like a real field, because wheels behave differently on a smooth floor. You need about 15 feet of free space in front of the robot, and 5 feet on every other side."
+			],
+			"action": "Do all four things in the yellow box before going on.",
+			"warning": "A robot is as heavy as a person, and can hurt someone badly. 1: Everyone stands behind the driver or behind a barrier. 2: Nobody walks into the space while the robot is enabled. 3: Everyone wears safety glasses. 4: One person keeps a hand near Enter on the driving laptop, which disables the robot.",
+			"done": "All four are done"
+		},
+		{
+			"id": "robot-drive",
+			"title": "Drive it slowly",
+			"type": "do",
+			"text": [
+				"Turn the robot to face away from you, and press **Start**. Then drive gently in every direction, and turn.",
+				"Turn it sideways and push the stick forward. It should still move away from you, as it did on the screen."
+			],
+			"action": "Drive around slowly until you're used to it.",
+			"hint": "Forward goes the wrong way: face the robot away from you and press Start again. It drifts to one side: check the four wheel angles again.",
+			"done": "It drives the way I expect"
+		},
+		{
+			"id": "robot-measure",
+			"title": "Measure kS and kV",
+			"type": "do",
+			"text": [
+				"Put the robot at one end of the space, facing the long way. Pick **Test** mode and enable. Hold **X** on the controller. The wheels point forward for 2 seconds. Then the robot creeps forward, a little faster every second.",
+				"Let go after about 12 seconds, or earlier if it runs out of room. Letting go stops it. It should travel about 5 feet."
+			],
+			"action": "Hold **X** for about 12 seconds, let go, then disable.",
+			"hint": "If `kS` and `kV` don't show up under `Drive/Measured`, hold it a little longer. Do it twice: the numbers should be almost the same both times.",
+			"warning": "The robot drives forward by itself while you hold the button. Let go before it reaches anything.",
+			"done": "I have kS and kV"
+		},
+		{
+			"id": "robot-save-s",
+			"title": "Save kS",
+			"type": "fill",
+			"file": "constants",
+			"marker": "drive-gains",
+			"text": [
+				"On the laptop, find `Drive/Measured/kS`. It's the push that only just gets the robot moving."
+			],
+			"action": "Type the `kS` number here, then press **Check and go on**.",
+			"hint": "Between 0.1 and 0.3 is common. Much more means something rubs or is too tight.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kDriveS",
+					"min": 0.001,
+					"max": 2
+				}
+			],
+			"answer": {
+				"kDriveS": "0.156"
+			}
+		},
+		{
+			"id": "robot-save-v",
+			"title": "Save kV",
+			"type": "fill",
+			"file": "constants",
+			"marker": "drive-gains",
+			"line": "double kDriveV",
+			"text": [
+				"Now `Drive/Measured/kV`. The code has used `kPerfectDriveV` until now, which is what a perfect robot would need. Yours should be close to that, and usually a little higher."
+			],
+			"action": "Type the `kV` number here, then press **Check and go on**.",
+			"hint": "With our motors and gears, expect something between 0.1 and 0.2. If it's very different, check the gear ratio with your mentor.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kDriveV",
+					"min": 0.03,
+					"max": 0.5
+				}
+			],
+			"answer": {
+				"kDriveV": "0.137"
+			}
+		},
+		{
+			"id": "robot-drive-p",
+			"title": "Tune the driving",
+			"type": "do",
+			"file": "constants",
+			"marker": "drive-gains",
+			"line": "kDriveP",
+			"text": [
+				"Save, and deploy the new numbers. Then make a graph with `Front Left/Wanted Speed` and `Front Left/Actual Speed`, and drive in Teleop.",
+				"The lines should be close already. If `Actual Speed` stays too low or too high, turn on the **slider icon** and try `Drive kP` at `0.001`, then `0.002`, then `0.004`. Stop when the lines match, or when the wheels start to buzz."
+			],
+			"action": "Change `Drive kP` only if the two lines don't match.",
+			"hint": "Many robots drive well with `Drive kP` at 0. If the wheels buzz or jerk, go back to the number before.",
+			"done": "The two lines stay close"
+		},
+		{
+			"id": "robot-save-p",
+			"title": "Save the driving number",
+			"type": "fill",
+			"file": "constants",
+			"marker": "drive-gains",
+			"line": "kDriveP",
+			"text": [
+				"If you changed `Drive kP`, put your number in the code. If you left it at 0, there's nothing to type. Turn the **slider icon** off on the laptop, too."
+			],
+			"action": "Type your `Drive kP` number, or leave it at `0.0`, then press **Check and go on**.",
+			"optional": true,
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kDriveP",
+					"min": 0,
+					"max": 0.1
+				}
+			],
+			"answer": {
+				"kDriveP": "0.002"
+			}
+		},
+		{
+			"id": "robot-wheels",
+			"title": "Measure the wheels",
+			"type": "do",
+			"text": [
+				"Wheels wear down, and sink into carpet. So the robot measures them by turning on the spot, and comparing the wheels with the gyro.",
+				"Pick **Test** mode, enable, and hold **Start**. The robot turns slowly to the left. `Drive/Measured/Turns` counts the turns."
+			],
+			"action": "Hold **Start** until the robot has made at least one full turn, let go, then disable.",
+			"hint": "It takes about 20 seconds. Two or three turns give a better number. If `Turns` stays at 0, the gyro isn't working.",
+			"warning": "The robot turns by itself while you hold the button. Everyone stays 5 feet away.",
+			"done": "It made a full turn"
+		},
+		{
+			"id": "robot-save-wheels",
+			"title": "Save the wheel size",
+			"type": "fill",
+			"file": "constants",
+			"marker": "wheel-diameter",
+			"text": [
+				"On the laptop, find `Drive/Measured/Wheel Diameter`. It's usually a little less than you measured with a ruler."
+			],
+			"action": "Type the new number here, then press **Check and go on**.",
+			"hint": "Anything from 3.6 to 4.0 is normal for our wheels. Far off? Check the two distances between the wheels near the top of this file. This number depends on them.",
+			"optional": true,
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kWheelDiameterInches",
+					"min": 3,
+					"max": 4.5
+				}
+			],
+			"answer": {
+				"kWheelDiameterInches": "3.71"
+			}
+		},
+		{
+			"id": "robot-fast",
+			"title": "Turn the speed back up",
+			"type": "do",
+			"file": "constants",
+			"marker": "top-speed",
+			"line": "kDriverSpeed",
+			"text": [
+				"If the robot drives well, it's ready for more speed. Go up in steps, and drive each time: `0.4`, then `0.7`, then `1.0`."
+			],
+			"action": "Change `kDriverSpeed` to the next number, save and deploy, until it's at `1.0`.",
+			"warning": "At full speed, the robot needs a lot of room to stop. Ask your mentor whether your space is big enough. If it isn't, stop at a slower speed and come back to this later.",
+			"done": "It drives well at 1.0"
+		},
+		{
+			"id": "robot-top-speed",
+			"title": "Measure the top speed",
+			"type": "do",
+			"text": [
+				"You need a long, clear space for this one: about 30 feet, with soft stops at the end. In Teleop, push the stick all the way forward, then let go early enough to stop. `Drive/Measured/Top Speed` remembers the fastest speed since the robot code started."
+			],
+			"action": "Drive straight at full speed with a full battery, then read `Top Speed`.",
+			"warning": "Nobody stands at the end of the space. Your mentor decides if there's enough room.",
+			"hint": "Not enough room? Skip this step and the next one. The perfect robot's number works until you have more space.",
+			"done": "I have a top speed"
+		},
+		{
+			"id": "robot-save-speed",
+			"title": "Save the top speed",
+			"type": "fill",
+			"file": "constants",
+			"marker": "top-speed",
+			"text": [
+				"The code has used `kPerfectSpeedMetersPerSec` until now. With the real number, pushing the stick all the way never asks for more than the robot can do."
+			],
+			"action": "Type the top speed here, then press **Check and go on**.",
+			"hint": "It should be a little less than a perfect robot's, which is between 3.7 and 5.9 meters per second with our motors and gears.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kMaxSpeedMetersPerSec",
+					"min": 1,
+					"max": 7
+				}
+			],
+			"answer": {
+				"kMaxSpeedMetersPerSec": "4.1"
+			}
+		},
+		{
+			"id": "robot-current",
+			"title": "Check the current limit",
+			"type": "do",
+			"file": "constants",
+			"marker": "current-limits",
+			"line": "kDriveCurrentLimitAmps",
+			"text": [
+				"When wheels slip, the robot loses track of where it is. The right current limit stops the motors just before that.",
+				"Put the robot against a solid wall, facing it. Graph `Front Left/Drive Current` and `Front Left/Actual Speed`. Push the stick forward slowly. At some point the wheels slip, and the speed jumps up. Note the current at that moment."
+			],
+			"action": "With your mentor, find the current where the wheels slip. If it's below 50, put it in `kDriveCurrentLimitAmps`.",
+			"hint": "If the wheels never slip, 50 is fine. Only push for a few seconds at a time, because the motors get hot.",
+			"warning": "Use a wall that can take it, not a door or a display case. Keep everyone away from between the robot and the wall.",
+			"done": "The limit is right"
+		},
+		{
+			"id": "robot-final",
+			"title": "Save it all",
+			"type": "do",
+			"text": [
+				"All the numbers in the code are now from your own robot. Deploy them one last time and drive, to be sure."
+			],
+			"action": "Press **Save** at the top, deploy, and drive one more time.",
+			"done": "It drives well"
+		},
+		{
+			"id": "finish",
+			"title": "You did it!",
+			"type": "read",
+			"text": [
+				"You described a swerve drive, connected it to a controller, and measured and tuned a real robot. Everything else on the robot rides on what you just made.",
+				"If someone changes the wheels or a module, come back to `DriveConstants.java`: line up the wheels and measure again. Finishing removes the `// GUIDE` notes from your code. Everything else stays."
+			],
+			"action": "Press **Finish**, then press **Save** at the top one last time."
+		}
+	]
+}

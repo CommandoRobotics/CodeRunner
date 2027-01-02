@@ -76,6 +76,8 @@ async function withGuides(
 			await write(ROBOT, options.robot ?? ROBOT_CODE);
 			await write("vendordeps/REVLib.json", "{}");
 			await write("vendordeps/AdvantageKit.json", "{}");
+			await write("vendordeps/Phoenix6.json", "{}");
+			await write("vendordeps/Studica.json", "{}");
 			await fn({
 				...h,
 				post,
@@ -149,7 +151,11 @@ function mixes(guide: (typeof guides)[number]): Record<string, string>[] {
 		const all = Object.fromEntries(
 			guide.options.map(({ id, choices }, index) => [
 				id,
-				choices[(walk + (walk >> 1) * index) % choices.length]?.id ?? "",
+				// The last part breaks the pattern for a mix that never comes up.
+				choices[
+					(walk + (walk >> 1) * index + (walk >> 4) * index * index) %
+						choices.length
+				]?.id ?? "",
 			]),
 		);
 		const picked = Object.fromEntries(
@@ -216,7 +222,7 @@ for (const guide of guides) {
 						if (select) {
 							const [first] = step.checks;
 							expect(shown).toContain((first as { name: string }).name);
-							expect(shown.slice(...select)).toMatch(/^[\d.]+$/u);
+							expect(shown.slice(...select)).toMatch(/^[\w.]+$/u);
 						} else if (step.find) {
 							expect(shown).toMatch(new RegExp(words(step.find), "u"));
 						} else if (step.line) {
@@ -410,6 +416,35 @@ describe("guides", () => {
 		});
 	});
 
+	test("a part there's only one of gets its own name, and needs its libraries", async () => {
+		await withGuides(async (h) => {
+			const swerve = {
+				guide: "swerve",
+				name: "Something else",
+				options: {
+					gears: "l2",
+					drivemotor: "neo",
+					drivecontroller: "max",
+					steermotor: "neo",
+					steercontroller: "flex",
+					gyro: "navx",
+				},
+			};
+			await rm(join(h.project, "vendordeps/Phoenix6.json"));
+			const refused = await h.post("/start", swerve);
+			expect(await refused.text()).toContain("Phoenix 6");
+			await h.write("vendordeps/Phoenix6.json", "{}");
+			expect((await h.ok("/start", swerve)).active?.name).toBe("Drive");
+			const module = await h.text(
+				"src/main/java/frc/robot/subsystems/drive/ModuleIOSpark.java",
+			);
+			expect(module.match(/^import .*SparkFlex;$/gmu)).toHaveLength(1);
+			expect(module.match(/^import .*SparkMax;$/gmu)).toHaveLength(1);
+			const again = await h.post("/start", swerve);
+			expect(again.status).toBe(409);
+		});
+	});
+
 	test("says when the code window doesn't react", async () => {
 		await withGuides(async (h) => {
 			// The first step shows no code, so there's nothing to react to.
@@ -561,6 +596,7 @@ describe("checks", () => {
 		);
 		expect(canId("7", "int frontLeftDriveCanId = 7;")).toContain("Other.java");
 		expect(canId("12", "int frontLeftCANCoderCanId = 12;")).toBeNull();
+		expect(canId("7; int kLeftCancoderCanId = 7", "")).toBeNull();
 		expect(canId("31", "// new SparkMax(31, x)")).toBeNull();
 		expect(canId("0", "")).toContain("still 0");
 		expect(canId("63", "")).toContain("1 to 62");
@@ -593,10 +629,10 @@ describe("checks", () => {
 	test("names a library the project doesn't have", () => {
 		const files = new Map([["vendordeps/Phoenix6-26.1.0.json", "{}"]]);
 		expect(missingLibrary(files, [])).toBeNull();
-		expect(missingLibrary(files, ["Phoenix6"])).toBeNull();
-		expect(missingLibrary(files, ["Phoenix6", "photonlib"])).toContain(
-			"photonlib",
-		);
+		const phoenix = { file: "Phoenix6", name: "Phoenix 6" };
+		const photon = { file: "photonlib", name: "PhotonLib" };
+		expect(missingLibrary(files, [phoenix])).toBeNull();
+		expect(missingLibrary(files, [phoenix, photon])).toContain("PhotonLib");
 	});
 
 	test("asks only the questions that matter", () => {

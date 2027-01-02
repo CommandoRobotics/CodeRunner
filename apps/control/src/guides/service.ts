@@ -71,11 +71,21 @@ export class Guides {
 		const ready: Extract<GuidesStatus, { state: "ready" }> = {
 			state: "ready",
 			guides: guides.map(
-				({ id, title, description, example, needs, options, libraries }) => ({
+				({
 					id,
 					title,
 					description,
 					example,
+					asksName,
+					needs,
+					options,
+					libraries,
+				}) => ({
+					id,
+					title,
+					description,
+					example,
+					asksName,
 					needs,
 					blocked: missingLibrary(files, libraries),
 					options: options.map((option) => ({
@@ -133,12 +143,13 @@ export class Guides {
 	start(
 		auth: AuthContext,
 		guideId: string,
-		name: string,
+		asked: string,
 		choices: Record<string, string> = {},
 	): Promise<Result> {
 		return this.exclusive(auth, async (id) => {
 			const guide = this.deps.guides.find((each) => each.id === guideId);
 			if (!guide) throw new GuideError("That guide doesn't exist.", 404);
+			const name = guide.asksName ? asked : guide.example;
 			const cls = className(name);
 			if (!cls) {
 				throw new GuideError(
@@ -162,7 +173,9 @@ export class Guides {
 			);
 			if (taken) {
 				throw new GuideError(
-					`This project already has a ${cls}. Pick another name.`,
+					guide.asksName
+						? `This project already has a ${cls}. Pick another name.`
+						: `This project already has a ${cls}, and a robot only needs one.`,
 				);
 			}
 			const steps = stepsFor(guide, vars);
@@ -517,24 +530,29 @@ function blockedReason(files: ProjectFiles): string | null {
 	if (!files.get(ROBOT)?.includes("// SLOT: ")) {
 		return "Guides need a project made from the team's 2026 starting project. Its RobotContainer has SLOT lines that say where each part goes.";
 	}
-	return missingLibrary(files, ["REVLib", "AdvantageKit"], "Guides need");
+	return missingLibrary(
+		files,
+		["REVLib", "AdvantageKit"].map((name) => ({ name, file: name })),
+		"Guides need",
+	);
 }
 
 /** The first library the project lacks, as a sentence. */
 export function missingLibrary(
 	files: ProjectFiles,
-	libraries: string[],
+	libraries: GuideDefinition["libraries"],
 	who = "This guide needs",
 ): string | null {
-	const missing = libraries.find((library) => {
-		const file = `vendordeps/${library}`.toLowerCase();
-		return ![...files.keys()].some((path) =>
-			path.toLowerCase().startsWith(file),
-		);
-	});
-	return missing === undefined
-		? null
-		: `${who} the ${missing} library, which this project doesn't have. Ask a mentor for the newest starting project.`;
+	const missing = libraries.find(({ file }) => !hasLibrary(files, file));
+	return missing
+		? `${who} the ${missing.name} library, which this project doesn't have. Ask a mentor for the newest starting project.`
+		: null;
+}
+
+function hasLibrary(files: ProjectFiles, library: string): boolean {
+	return [...files.keys()].some((path) =>
+		path.startsWith(`vendordeps/${library}`),
+	);
 }
 
 function stepsFor(guide: GuideDefinition, vars: GuideVars): StepDefinition[] {

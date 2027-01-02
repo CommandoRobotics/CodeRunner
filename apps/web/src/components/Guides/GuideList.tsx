@@ -58,11 +58,11 @@ export function GuideList({
 	function submit(event: FormEvent) {
 		event.preventDefault();
 		if (!guide) return;
-		if (!name.trim()) {
+		if (guide.asksName && !name.trim()) {
 			setError("Give it a name first.");
 			return;
 		}
-		if (!preview) {
+		if (guide.asksName && !preview) {
 			setError(
 				"Start the name with a letter. Use only letters, numbers, and dashes.",
 			);
@@ -77,7 +77,13 @@ export function GuideList({
 		const answers = Object.fromEntries(
 			asked.map(({ id }) => [id, options[id] ?? ""]),
 		);
-		void finish(guides.start(guide.id, name.trim(), answers));
+		void finish(
+			guides.start(
+				guide.id,
+				guide.asksName ? name.trim() : guide.example,
+				answers,
+			),
+		);
 	}
 
 	return (
@@ -153,34 +159,38 @@ export function GuideList({
 			)}
 			{guide && !guide.blocked && !status.blocked && (
 				<form onSubmit={submit} className="mt-3">
-					<label htmlFor={nameId} className="text-[12.5px] font-medium">
-						What should it be called?
-					</label>
-					<div className="mt-1 flex">
-						<input
-							id={nameId}
-							// biome-ignore lint/a11y/noAutofocus: the student just picked this guide.
-							autoFocus
-							maxLength={40}
-							value={name}
-							onChange={(event) => setName(event.target.value)}
-							aria-describedby={`${nameId}-help`}
-							placeholder={guide.example}
-							className="h-8 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2.5 text-[12.5px] outline-none focus-visible:ring-1 focus-visible:ring-ring"
-						/>
-					</div>
-					<p
-						id={`${nameId}-help`}
-						className="mt-1 text-[11.5px] text-muted-foreground"
-					>
-						Use letters, numbers, and dashes, such as <b>{guide.example}</b>. No
-						spaces.{" "}
-						{preview
-							? `In the code, it will be called "${preview.code}".`
-							: name.trim()
-								? "That name won't work. Start with a letter, and leave out other symbols."
-								: null}
-					</p>
+					{guide.asksName && (
+						<>
+							<label htmlFor={nameId} className="text-[12.5px] font-medium">
+								What should it be called?
+							</label>
+							<div className="mt-1 flex">
+								<input
+									id={nameId}
+									// biome-ignore lint/a11y/noAutofocus: the student just picked this guide.
+									autoFocus
+									maxLength={40}
+									value={name}
+									onChange={(event) => setName(event.target.value)}
+									aria-describedby={`${nameId}-help`}
+									placeholder={guide.example}
+									className="h-8 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2.5 text-[12.5px] outline-none focus-visible:ring-1 focus-visible:ring-ring"
+								/>
+							</div>
+							<p
+								id={`${nameId}-help`}
+								className="mt-1 text-[11.5px] text-muted-foreground"
+							>
+								Use letters, numbers, and dashes, such as <b>{guide.example}</b>
+								. No spaces.{" "}
+								{preview
+									? `In the code, it will be called "${preview.code}".`
+									: name.trim()
+										? "That name won't work. Start with a letter, and leave out other symbols."
+										: null}
+							</p>
+						</>
+					)}
 					{askedOptions(guide.options, options).map((option) => {
 						const picked = option.choices.find(
 							({ id }) => id === options[option.id],
