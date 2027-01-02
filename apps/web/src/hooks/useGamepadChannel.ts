@@ -12,6 +12,9 @@ interface UseGamepadChannelReturn {
 	halsimDisconnected: boolean;
 	select: (id: string, label: string) => void;
 	release: () => void;
+	/** Driver Station slot the input goes to: 0 driver, 1 operator. */
+	port: 0 | 1;
+	setPort: (port: 0 | 1) => void;
 	pushState: (state: GamepadState) => void;
 }
 
@@ -50,6 +53,8 @@ export function useGamepadChannel(
 	const lastSentAtRef = useRef(0);
 	const lastSentStateRef = useRef<GamepadState | null>(null);
 	const selectionRef = useRef<{ id: string; label: string } | null>(null);
+	const [port, setPortState] = useState<0 | 1>(0);
+	const portRef = useRef<0 | 1>(0);
 
 	useEffect(() => {
 		mountedRef.current = true;
@@ -78,6 +83,7 @@ export function useGamepadChannel(
 							type: "select",
 							id: selection.id,
 							label: selection.label,
+							port: portRef.current,
 						}),
 					);
 					seqRef.current = 0;
@@ -141,9 +147,21 @@ export function useGamepadChannel(
 		setError(null);
 		const socket = socketRef.current;
 		if (socket?.readyState === WebSocket.OPEN) {
-			socket.send(JSON.stringify({ type: "select", id, label }));
+			socket.send(
+				JSON.stringify({ type: "select", id, label, port: portRef.current }),
+			);
 		}
 	}, []);
+
+	const setPort = useCallback(
+		(next: 0 | 1) => {
+			portRef.current = next;
+			setPortState(next);
+			const selection = selectionRef.current;
+			if (selection) select(selection.id, selection.label);
+		},
+		[select],
+	);
 
 	const release = useCallback(() => {
 		selectionRef.current = null;
@@ -175,5 +193,14 @@ export function useGamepadChannel(
 		socket.send(JSON.stringify({ type: "state", seq, state }));
 	}, []);
 
-	return { connection, error, halsimDisconnected, select, release, pushState };
+	return {
+		connection,
+		error,
+		halsimDisconnected,
+		select,
+		release,
+		port,
+		setPort,
+		pushState,
+	};
 }

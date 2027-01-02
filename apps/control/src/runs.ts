@@ -156,6 +156,7 @@ export class RunManager {
 	private readonly activeBuilds = new Set<string>();
 	private readonly jobsByWorkspace = new Map<WorkspaceId, RunJob>();
 	private readonly lastStatusByWorkspace = new Map<WorkspaceId, RunSnapshot>();
+	private readonly startedAtByWorkspace = new Map<WorkspaceId, number>();
 	private readonly lastModeByWorkspace = new Map<WorkspaceId, SimRunMode>();
 	private readonly connectionsByWorkspace = new Map<
 		WorkspaceId,
@@ -214,6 +215,11 @@ export class RunManager {
 
 	activeBuildCount(): number {
 		return this.activeBuilds.size;
+	}
+
+	/** When the latest run was asked for, in milliseconds, or null. */
+	startedAt(workspaceId: WorkspaceId): number | null {
+		return this.startedAtByWorkspace.get(workspaceId) ?? null;
 	}
 
 	/** Mode of the current or most recent run, used by `restart` with no mode. */
@@ -278,6 +284,7 @@ export class RunManager {
 		this.cancelWorkspace(workspace.id);
 
 		const runId = randomRunId();
+		this.startedAtByWorkspace.set(workspace.id, Date.now());
 		const logPath = runLogPath(workspace, runId);
 		const existingConnections =
 			this.connectionsByWorkspace.get(workspace.id) ?? new Set<RunConnection>();

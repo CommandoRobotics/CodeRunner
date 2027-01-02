@@ -113,6 +113,37 @@ describe("GamepadSessions", () => {
 		expect(sessions.getStatus(WORKSPACE_ID).lastInputAt).not.toBeNull();
 	});
 
+	test("can be the operator's controller, and lets go of the driver's", () => {
+		const { bridge, socket } = setupBridgeAndSocket();
+		const sessions = new GamepadSessions(bridge);
+		const select = (port: 0 | 1) =>
+			sessions.handleMessage(
+				WORKSPACE_ID,
+				{ type: "select", id: "keyboard", label: "Keyboard", port },
+				resolveLease,
+			);
+		const devices = () =>
+			socket.sent
+				.map((text) => JSON.parse(text))
+				.filter(({ type }) => type === "Joystick")
+				.map(({ device }) => device);
+
+		select(0);
+		select(1);
+		expect(devices()).toEqual(["0"]);
+		sessions.handleMessage(
+			WORKSPACE_ID,
+			{
+				type: "state",
+				seq: 0,
+				state: { axes: [0], buttons: [true], povs: [-1] },
+			},
+			resolveLease,
+		);
+		expect(devices()).toEqual(["0", "1"]);
+		expect(sessions.getStatus(WORKSPACE_ID).port).toBe(1);
+	});
+
 	test("out-of-order state frames are dropped", () => {
 		const { bridge, socket } = setupBridgeAndSocket();
 		const sessions = new GamepadSessions(bridge);

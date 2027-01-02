@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { TeamProject } from "@/lib/contracts";
+import type { TeamProject, TeamSaveStatus } from "@/lib/contracts";
 import {
 	teamBackupResponseSchema,
 	teamMessageResponseSchema,
@@ -18,6 +18,19 @@ export type BackupState =
 	/** It should have worked. The student decides whether to go on without. */
 	| { state: "failed"; reason: string };
 
+type Current = Extract<TeamSaveStatus, { state: "ready" }>;
+
+/** Whether the open project already holds this work, so closing is enough. */
+export function isOpenNow(project: TeamProject, current: Current | null) {
+	return (
+		current !== null &&
+		current.repo.toLowerCase() === project.repo.toLowerCase() &&
+		current.branch === project.branch &&
+		// Otherwise the autosave is from another copy, and needs restoring.
+		(project.autosave === null || current.unsaved)
+	);
+}
+
 /**
  * Backing up the current project before it is replaced, and finding earlier
  * work to continue.
@@ -26,6 +39,8 @@ export function useSwitchSafety(workspaceSlug: string | null) {
 	const [projects, setProjects] = useState<TeamProject[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [listError, setListError] = useState<string | null>(null);
+	/** Where the open project is on GitHub, if it has a place there. */
+	const [current, setCurrent] = useState<Current | null>(null);
 
 	useEffect(() => {
 		if (!workspaceSlug) return;
@@ -34,6 +49,7 @@ export function useSwitchSafety(workspaceSlug: string | null) {
 			try {
 				const status = await teamFetch(workspaceSlug, "", teamSaveStatusSchema);
 				if (cancelled || status.state === "hidden") return;
+				setCurrent(status.state === "ready" ? status : null);
 				setLoading(true);
 				const list = await teamFetch(
 					workspaceSlug,
@@ -96,5 +112,5 @@ export function useSwitchSafety(workspaceSlug: string | null) {
 		[workspaceSlug],
 	);
 
-	return { projects, loading, listError, backup, openProject };
+	return { current, projects, loading, listError, backup, openProject };
 }

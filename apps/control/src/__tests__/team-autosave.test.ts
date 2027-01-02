@@ -220,6 +220,7 @@ describe("continuing earlier work", () => {
 						at: expect.any(String),
 						files: 3,
 					},
+					guide: null,
 				},
 			]);
 			await h.call("/open", {

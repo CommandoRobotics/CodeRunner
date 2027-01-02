@@ -11,6 +11,7 @@ import {
 	readTextFile,
 	resolvesWithin,
 } from "./debug-marker";
+import { watchGuideJumps } from "./guide";
 
 const ATTACH_ATTEMPTS = 3;
 const LISTEN_POLL_MS = 250;
@@ -93,6 +94,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	watchFile(markerPath, { interval: 500 }, check);
 	context.subscriptions.push({ dispose: () => unwatchFile(markerPath, check) });
 	check();
+	watchGuideJumps(context, home);
 }
 
 export function deactivate(): void {}

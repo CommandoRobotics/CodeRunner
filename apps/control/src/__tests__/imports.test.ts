@@ -27,6 +27,18 @@ import {
 // --- URL validation tests (repo-root-only) ---
 
 describe("parseGitHubUrl", () => {
+	test("accepts one branch of a repository", () => {
+		const url = "https://github.com/owner/repo";
+		expect(parseGitHubUrl(url).branch).toBeNull();
+		expect(parseGitHubUrl(`${url}/tree/work/ada/arm`)).toMatchObject({
+			cloneUrl: `${url}.git`,
+			branch: "work/ada/arm",
+		});
+		for (const bad of ["--upload-pack=x", "a b", "a;b", "$(x)"]) {
+			expect(() => parseGitHubUrl(`${url}/tree/${bad}`)).toThrow();
+		}
+	});
+
 	test("accepts simple GitHub HTTPS URL", () => {
 		const result = parseGitHubUrl("https://github.com/wpilibsuite/allwpilib");
 		expect(result.cloneUrl).toBe(
@@ -41,14 +53,6 @@ describe("parseGitHubUrl", () => {
 		expect(result.cloneUrl).toBe(
 			"https://github.com/wpilibsuite/allwpilib.git",
 		);
-	});
-
-	test("rejects tree URL (subdir imports removed)", () => {
-		expect(() =>
-			parseGitHubUrl(
-				"https://github.com/wpilibsuite/allwpilib/tree/main/wpilibjExamples",
-			),
-		).toThrow("Unsupported GitHub URL format");
 	});
 
 	test("rejects SSH URL", () => {

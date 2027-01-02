@@ -151,6 +151,7 @@ test("a project swap reloads the PathPlanner iframe", async ({
 
 	await page.getByRole("button", { name: "Switch project" }).click();
 	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("button", { name: /^Sandboxed lessons/ }).click();
 
 	// The bundled-catalog fixture offers a console module and a robot module;
 	// pick the robot one, since console modules hide the sim panes entirely.

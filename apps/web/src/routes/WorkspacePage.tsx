@@ -3,12 +3,15 @@ import { useParams } from "react-router";
 import { DemoBanner } from "@/components/DemoBanner";
 import { DriverStation } from "@/components/DriverStation";
 import { EditorPane } from "@/components/EditorPane";
+import { GuideBar } from "@/components/Guides/GuideBar";
+import { useGuides } from "@/components/Guides/useGuides";
 import { IDELayout } from "@/components/IDELayout";
 import { LayoutMenu } from "@/components/LayoutMenu";
 import { PathPlannerPane } from "@/components/PathPlannerPane";
 import { PreviewPane } from "@/components/PreviewPane";
 import { ScopePane } from "@/components/ScopePane";
 import { SimPanePanels, SimPaneTabs } from "@/components/SimPaneSwitcher";
+import { useStartOnNewTab } from "@/components/StartWindow";
 import { SwitchProjectDialog } from "@/components/SwitchProjectDialog";
 import { SaveControl } from "@/components/TeamSave/SaveControl";
 import { Topbar } from "@/components/Topbar";
@@ -58,6 +61,9 @@ export function WorkspacePage() {
 	const simSlug = isConsoleModule ? null : workspaceSlug;
 
 	const [switchOpen, setSwitchOpen] = useState(false);
+	const guides = useGuides(workspaceSlug, reloadNonce);
+	// Loads the editor again after it lost its connection, such as overnight.
+	const [editorNonce, setEditorNonce] = useState(0);
 
 	// Preview does not fetch until the student has opened it at least once, so
 	// the document walk never runs for someone who only uses AdvantageScope.
@@ -195,6 +201,13 @@ export function WorkspacePage() {
 		}
 	}, [projectEmpty]);
 
+	const signedIn =
+		sessionState.status === "ready" && !sessionState.session.user.guest;
+	useStartOnNewTab(
+		signedIn ? workspaceSlug : null,
+		useCallback(() => setSwitchOpen(true), []),
+	);
+
 	const onSwapComplete = useCallback(() => {
 		setReloadNonce((n) => n + 1);
 	}, []);
@@ -264,6 +277,10 @@ export function WorkspacePage() {
 					<LayoutMenu layout={layout} consoleLesson={isConsoleModule} />
 				}
 			/>
+			<GuideBar
+				guides={guides}
+				onReconnectEditor={() => setEditorNonce((n) => n + 1)}
+			/>
 			<IDELayout
 				layout={layout}
 				showDriverStation={!isConsoleModule}
@@ -292,7 +309,7 @@ export function WorkspacePage() {
 				}
 				editor={
 					<EditorPane
-						key={reloadNonce}
+						key={`${reloadNonce}-${editorNonce}`}
 						editorUrl={editorUrl}
 						editorStatus={editorStatus}
 						errorMessage={errorMessage}
@@ -335,6 +352,8 @@ export function WorkspacePage() {
 							channelHalsimDisconnected: channel.halsimDisconnected,
 							onSelectControllerMode,
 							onSelectKeyboardMode,
+							port: channel.port,
+							onPortChange: channel.setPort,
 							onKeyboardCodesChange,
 							onKeyboardRelease,
 							onSelect: onSelectGamepad,
@@ -355,6 +374,7 @@ export function WorkspacePage() {
 				currentModule={currentModule}
 				projectEmpty={projectEmpty}
 				onSwapComplete={onSwapComplete}
+				guides={guides}
 			/>
 		</SimPaneTabs>
 	);

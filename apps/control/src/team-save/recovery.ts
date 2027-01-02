@@ -22,6 +22,11 @@ const log = getLogger("team-save");
 const MAX_PROJECTS = 20;
 const MAX_HISTORY = 40;
 
+/** Finds the guide in progress among a project's `.guides` files. */
+export type GuideReader = (
+	files: Map<string, string>,
+) => NonNullable<TeamProject["guide"]> | null;
+
 /** A project plus what it takes to open it. */
 type Found = TeamProject & {
 	autosaveBranch: string | null;
@@ -36,6 +41,8 @@ type Snapshot = CommitInfo & {
 
 /** Finding a student's earlier work and putting it back. */
 export class Recovery {
+	guideIn: GuideReader = () => null;
+
 	constructor(
 		private readonly ctx: TeamContext,
 		private readonly autosaver: Autosaver,
@@ -68,11 +75,12 @@ export class Recovery {
 				.flat()
 				.sort((a, b) => newest(b).localeCompare(newest(a)))
 				.slice(0, MAX_PROJECTS)
-				.map(({ repo, branch, savedAt, autosave }) => ({
+				.map(({ repo, branch, savedAt, autosave, guide }) => ({
 					repo,
 					branch,
 					savedAt,
 					autosave,
+					guide,
 				})),
 			unreachable,
 		};
@@ -263,6 +271,7 @@ export class Recovery {
 		snapshot: Snapshot | null,
 		tip: string | null,
 	): Promise<Found> {
+		const newest = snapshot?.id ?? tip;
 		// Count what the student changed, not what others added since.
 		const from =
 			snapshot && tip ? await mirror.mergeBase(snapshot.id, tip) : null;
@@ -277,6 +286,9 @@ export class Recovery {
 			},
 			autosaveBranch: snapshot?.remote ?? null,
 			base: snapshot?.base ?? null,
+			guide: newest
+				? this.guideIn(await mirror.folder(newest, ".guides"))
+				: null,
 		};
 	}
 

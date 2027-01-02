@@ -78,8 +78,11 @@ const dialog = (projectEmpty: boolean, onSwapComplete = vi.fn()) => (
 );
 
 async function importRepo() {
+	await userEvent.click(
+		screen.getByRole("button", { name: /^Jump in to code/ }),
+	);
 	await userEvent.type(
-		screen.getByPlaceholderText(/team1234/),
+		await screen.findByPlaceholderText(/team1234/),
 		"https://github.com/CommandoRobotics/Robot{Enter}",
 	);
 }
