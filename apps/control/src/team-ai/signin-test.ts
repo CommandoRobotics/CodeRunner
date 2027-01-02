@@ -8,7 +8,7 @@ import type { WorkspaceRuntimeProvider } from "../runtime";
 import type { AppStorage, AuthContext } from "../storage";
 
 /**
- * Admin-only trial (decision 105): does the token from "Sign in with GitHub"
+ * Admin-only trial (decision 106): does the token from "Sign in with GitHub"
  * work for Copilot? Plain HTML with no script, so it is easy to remove again.
  */
 const log = getLogger("team-ai");

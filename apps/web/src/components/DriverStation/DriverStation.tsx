@@ -45,6 +45,8 @@ interface DriverStationProps {
 		channelHalsimDisconnected: boolean;
 		onSelectControllerMode: () => void;
 		onSelectKeyboardMode: () => void;
+		port?: 0 | 1;
+		onPortChange?: (port: 0 | 1) => void;
 		onKeyboardCodesChange: (codes: ReadonlySet<string>) => void;
 		onKeyboardRelease: () => void;
 		onSelect: (info: GamepadInfo) => void;
@@ -217,6 +219,8 @@ export function DriverStation({
 					channelHalsimDisconnected={gamepad.channelHalsimDisconnected}
 					onSelectControllerMode={gamepad.onSelectControllerMode}
 					onSelectKeyboardMode={gamepad.onSelectKeyboardMode}
+					port={gamepad.port ?? 0}
+					onPortChange={gamepad.onPortChange}
 					onSelect={gamepad.onSelect}
 					onRelease={gamepad.onRelease}
 				/>

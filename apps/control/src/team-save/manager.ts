@@ -1,5 +1,7 @@
 import type {
 	TeamBackupResponse,
+	TeamBranchesResponse,
+	TeamCode,
 	TeamHistoryItem,
 	TeamOpenRequest,
 	TeamProjectsResponse,
@@ -8,9 +10,11 @@ import type {
 	TeamSaveStatus,
 	WorkspaceId,
 } from "@frc-coderunner/contracts";
+import type { TeamRepo } from "../config";
 import { getLogger } from "../logging";
 import type { AppStorage, AuthContext } from "../storage";
 import { Autosaver } from "./autosave";
+import { listBranches } from "./branches";
 import {
 	type Author,
 	repoSlug,
@@ -27,7 +31,7 @@ import {
 	type RepoRef,
 	slugifyTopic,
 } from "./names";
-import { Recovery } from "./recovery";
+import { type GuideReader, Recovery } from "./recovery";
 import {
 	COMMIT_SCRIPT,
 	FINISH_SCRIPT,
@@ -50,6 +54,7 @@ export class TeamSave {
 	constructor(
 		private readonly ctx: TeamContext,
 		private readonly audience: TeamSaveAudience,
+		private readonly teamRepo: TeamRepo | null = null,
 	) {
 		this.autosaver = new Autosaver(ctx);
 		this.recovery = new Recovery(ctx, this.autosaver);
@@ -138,6 +143,33 @@ export class TeamSave {
 			if (skipped) throw new TeamSaveError(skipped);
 			return { result: "safe", reason: null };
 		});
+	}
+
+	/** Lets "Continue your work" say which guide a project is in the middle of. */
+	readGuidesWith(reader: GuideReader): void {
+		this.recovery.guideIn = reader;
+	}
+
+	/** Where this season's code is. Quick: it doesn't ask GitHub. */
+	teamCode(auth: AuthContext): TeamCode {
+		const { teamRepo } = this;
+		return teamRepo &&
+			this.isEnabledFor(auth.user) &&
+			this.ctx.signsInWithGitHub(auth.user.id)
+			? {
+					state: "ready",
+					repo: repoSlug(teamRepo),
+					canImport: auth.user.role === "admin",
+				}
+			: { state: "off" };
+	}
+
+	branches(auth: AuthContext): Promise<Omit<TeamBranchesResponse, "ok">> {
+		const { userId } = this.subject(auth);
+		if (!this.teamRepo) {
+			throw new TeamSaveError("This server has no team code set up.", 404);
+		}
+		return listBranches(this.ctx, userId, this.teamRepo);
 	}
 
 	projects(auth: AuthContext): Promise<Omit<TeamProjectsResponse, "ok">> {

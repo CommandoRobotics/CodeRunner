@@ -58,6 +58,8 @@ export type ControlAppOptions = ControlConfigInput & {
 	serverUpdateFetch?: HttpFetch | undefined;
 	/** Fake GitHub and local paths for Team Save tests. */
 	teamSaveOverrides?: TeamSaveOverrides | undefined;
+	/** Shorter wait for the editor in guide tests, which have none. */
+	guideSaveTries?: number | undefined;
 	runCommandFactory?: RunCommandFactory | undefined;
 	halsimWebSocketFactory?: HalSimWebSocketFactory | undefined;
 	nt4AutoWebSocketFactory?: Nt4AutoWebSocketFactory | undefined;

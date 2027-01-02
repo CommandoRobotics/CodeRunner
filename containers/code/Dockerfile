@@ -127,7 +127,7 @@ ARG GRADLE_VERSION=3.18.0
 ARG JAVA_DEPS_VERSION=0.27.6
 ARG JAVA_PACK_VERSION=0.31.1
 ARG SPOTLESS_GRADLE_VERSION
-ARG CODERUNNER_DEBUG_VERSION=0.1.2
+ARG CODERUNNER_DEBUG_VERSION=0.1.4
 
 # Download pinned Open VSX and GitHub Release artifacts. Spotless is copied
 # from the pinned-source builder above.
@@ -204,7 +204,7 @@ RUN cp -a /opt/frc-catalog/modules/robot-starter /workspace/template \
 USER root
 
 # ── GitHub Copilot CLI ────────────────────────────────────────────────
-# For the Ask AI trial (decision 105). Unmodified, with its license beside it.
+# For the Ask AI trial (decision 106). Unmodified, with its license beside it.
 # Last of the big layers, so changing the version rebuilds nothing else.
 ARG COPILOT_VERSION=1.0.129
 RUN case "${TARGETARCH}" in \

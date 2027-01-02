@@ -16,6 +16,7 @@ import {
 import type { CatalogSource } from "../catalog";
 import { findGuestClassroom } from "../classrooms";
 import type { GamepadSessions } from "../gamepad";
+import { type Guides, guidesResponse } from "../guides";
 import type { HalSimBridge } from "../halsim";
 import { ImportError, parseGitHubUrl, RateLimitError } from "../imports";
 import { getLogger } from "../logging";
@@ -108,6 +109,7 @@ export type WorkspaceRouteContext = {
 	/** Null when Save isn't configured. */
 	teamSave: TeamSave | null;
 	aiSigninTest: AiSigninTest;
+	guides: Guides;
 };
 
 export async function handleWorkspaceRoute(
@@ -584,6 +586,10 @@ export async function handleWorkspaceRoute(
 	}
 
 	if (suffix === "/ai-test") return ctx.aiSigninTest.response(auth, request);
+	if (suffix === "/api/guides" || suffix.startsWith("/api/guides/")) {
+		const action = suffix.slice("/api/guides".length);
+		return guidesResponse(ctx.guides, auth, request, action);
+	}
 
 	// --- Import endpoints ---
 	if (suffix === "/api/project/import" && request.method === "POST") {

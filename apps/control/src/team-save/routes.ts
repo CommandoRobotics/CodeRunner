@@ -1,5 +1,7 @@
 import {
 	type TeamBackupResponse,
+	type TeamBranchesResponse,
+	type TeamCode,
 	type TeamHistoryResponse,
 	type TeamMessageResponse,
 	type TeamProjectsResponse,
@@ -20,6 +22,7 @@ import type { TeamSave } from "./manager";
  * - `GET ""` status, `POST ""` Save
  * - `POST /backup` autosave now
  * - `GET /projects`, `POST /open` continue earlier work
+ * - `GET /team-code`, `GET /branches` this season's robot code
  * - `GET /history`, `POST /restore` go back to an earlier version
  */
 export async function teamSaveResponse(
@@ -34,6 +37,9 @@ export async function teamSaveResponse(
 		if (!teamSave) {
 			if (route === "GET ") {
 				return jsonResponse({ state: "hidden" } satisfies TeamSaveStatus);
+			}
+			if (route === "GET /team-code") {
+				return jsonResponse({ state: "off" } satisfies TeamCode);
 			}
 			throw new TeamSaveError(
 				"Saving to GitHub isn't set up on this server.",
@@ -67,6 +73,13 @@ export async function teamSaveResponse(
 					ok: true,
 					...(await teamSave.backup(auth)),
 				} satisfies TeamBackupResponse);
+			case "GET /team-code":
+				return jsonResponse(teamSave.teamCode(auth));
+			case "GET /branches":
+				return jsonResponse({
+					ok: true,
+					...(await teamSave.branches(auth)),
+				} satisfies TeamBranchesResponse);
 			case "GET /projects":
 				return jsonResponse({
 					ok: true,

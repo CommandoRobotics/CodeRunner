@@ -373,7 +373,8 @@ export function createWebSocketHandlers(ctx: WebSocketHandlerContext) {
 					const parsed = importRequestSchema.parse(
 						JSON.parse(socketMessageText(message)),
 					);
-					const { cloneUrl } = parseGitHubUrl(parsed.url);
+					const { cloneUrl, branch } = parseGitHubUrl(parsed.url);
+					const team = storage.config.teamRepo;
 					const send = (msg: ImportServerMessage) => {
 						try {
 							ws.send(JSON.stringify(msg));
@@ -387,6 +388,11 @@ export function createWebSocketHandlers(ctx: WebSocketHandlerContext) {
 							workspace,
 							userId,
 							cloneUrl,
+							branch,
+							unlimited:
+								team !== null &&
+								cloneUrl.toLowerCase() ===
+									`https://github.com/${team.owner}/${team.repo}.git`.toLowerCase(),
 							send,
 						})
 						.catch((error) => {

@@ -10,6 +10,13 @@ const LOCAL_TIMEOUT_MS = 30_000;
 
 type GitResult = { exitCode: number; stdout: string; stderr: string };
 
+export type BranchTip = {
+	branch: string;
+	commit: string;
+	author: string;
+	at: string;
+};
+
 export type PushOutcome = "pushed" | "diverged";
 
 export type CommitInfo = {
@@ -85,6 +92,40 @@ export class RepoMirror {
 			if (name && sha) branches.set(name, sha);
 		}
 		return branches;
+	}
+
+	/** Every branch with who changed it last and when, newest first. */
+	async branchTips(): Promise<BranchTip[]> {
+		const refs = await this.must([
+			"for-each-ref",
+			"--sort=-committerdate",
+			"--format=%(refname:strip=3)%00%(objectname)%00%(authorname)%00%(committerdate:iso-strict)",
+			"refs/remotes/origin",
+		]);
+		return refs
+			.split("\n")
+			.filter(Boolean)
+			.map((line) => {
+				const [branch, commit, author, at] = line.split("\0");
+				return {
+					branch: branch!,
+					commit: commit!,
+					author: author!,
+					at: new Date(at!).toISOString(),
+				};
+			});
+	}
+
+	/** The text files directly in one folder of a commit, by path. */
+	async folder(commit: string, folder: string): Promise<Map<string, string>> {
+		const names = await this.must([
+			...["ls-tree", "--name-only", commit, `${folder}/`],
+		]);
+		const files = new Map<string, string>();
+		for (const path of names.split("\n").filter(Boolean)) {
+			files.set(path, await this.must(["show", `${commit}:${path}`]));
+		}
+		return files;
 	}
 
 	/** Point a mirror ref at a commit so it is kept. */
