@@ -1,13 +1,22 @@
 /** Calls `/u/:slug/api/save…`, turning error bodies into readable errors. */
-export async function teamFetch<T>(
+export function teamFetch<T>(
 	workspaceSlug: string,
 	action: string,
 	schema: { parse(input: unknown): T },
 	body?: object,
 ): Promise<T> {
+	return teamRequest(workspaceSlug, `save${action}`, schema, body);
+}
+
+export async function teamRequest<T>(
+	workspaceSlug: string,
+	path: string,
+	schema: { parse(input: unknown): T },
+	body?: object,
+): Promise<T> {
 	let response: Response;
 	try {
-		response = await fetch(`/u/${workspaceSlug}/api/save${action}`, {
+		response = await fetch(`/u/${workspaceSlug}/api/${path}`, {
 			credentials: "same-origin",
 			...(body
 				? {

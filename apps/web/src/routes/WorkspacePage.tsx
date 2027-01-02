@@ -10,6 +10,8 @@ import { PreviewPane } from "@/components/PreviewPane";
 import { ScopePane } from "@/components/ScopePane";
 import { SimPanePanels, SimPaneTabs } from "@/components/SimPaneSwitcher";
 import { SwitchProjectDialog } from "@/components/SwitchProjectDialog";
+import { CheckControl } from "@/components/TeamCheck/CheckControl";
+import { useTeamCheck } from "@/components/TeamCheck/useTeamCheck";
 import { SaveControl } from "@/components/TeamSave/SaveControl";
 import { Topbar } from "@/components/Topbar";
 import { useAutoChoosers } from "@/hooks/useAutoChoosers";
@@ -76,6 +78,7 @@ export function WorkspacePage() {
 	} = useRunChannel(simSlug);
 	const simulation = useSimulationState(simSlug, pushedSimStatus);
 	const autoChoosers = useAutoChoosers(simSlug, pushedAutoChoosers);
+	const check = useTeamCheck(simSlug, reloadNonce);
 	const editorUrl = workspaceSlug
 		? `/u/${workspaceSlug}/vscode/?folder=/workspace/project`
 		: null;
@@ -250,7 +253,10 @@ export function WorkspacePage() {
 				guest={guest}
 				onSwitchProject={() => setSwitchOpen(true)}
 				saveControl={
-					<SaveControl key={reloadNonce} workspaceSlug={workspaceSlug} />
+					<>
+						<SaveControl key={reloadNonce} workspaceSlug={workspaceSlug} />
+						<CheckControl check={check} />
+					</>
 				}
 				showSimPaneTabs={!isConsoleModule}
 				previewOpen={layout.rightVisible}
@@ -340,9 +346,13 @@ export function WorkspacePage() {
 							onSelect: onSelectGamepad,
 							onRelease: onReleaseGamepad,
 						}}
-						onStartRun={simulation.startRun}
+						onStartRun={async (mode) =>
+							check.beforeSimulation(() => simulation.startRun(mode))
+						}
 						onStopRun={simulation.stopRun}
-						onRestartRun={simulation.restartRun}
+						onRestartRun={async () =>
+							check.beforeSimulation(simulation.restartRun)
+						}
 						onSetDriverStation={simulation.setDriverStation}
 						onSelectAuto={autoChoosers.selectAuto}
 					/>

@@ -51,6 +51,7 @@ import { Nt4AutoChooserBridge } from "./nt4-auto";
 import { RunManager } from "./runs";
 import type { ServerUpdateDeps } from "./server-update";
 import { createStorage } from "./storage";
+import { createTeamCheck } from "./team-check";
 import { createTeamSave } from "./team-save";
 import { deleteUserAndWorkspace } from "./user-deletion";
 
@@ -185,6 +186,20 @@ export async function createApp(
 		isImporting: (workspaceId) => imports.isImporting(workspaceId),
 		overrides: teamSaveOverrides,
 	});
+	const teamCheck = createTeamCheck(storage, {
+		runtimeProvider,
+		isImporting: (workspaceId) => imports.isImporting(workspaceId),
+		stopSimulation: (workspaceId) => {
+			const { status } = runs.getWorkspaceSnapshot(workspaceId);
+			if (status !== "running" && status !== "building") return false;
+			halsim.disconnect(workspaceId);
+			nt4Auto.disconnect(workspaceId);
+			gamepad.reset(workspaceId);
+			runs.stopWorkspace(workspaceId);
+			return true;
+		},
+	});
+	runs.onInterrupt = (workspaceId) => teamCheck?.cancel(workspaceId);
 	const catalogSource = createCatalogSource(storage.config);
 	const idle = new IdleManager({
 		storage,
@@ -295,6 +310,7 @@ export async function createApp(
 		upstreamFetch,
 		stopWorkspace,
 		teamSave: team?.teamSave ?? null,
+		teamCheck,
 	};
 
 	async function fetch(

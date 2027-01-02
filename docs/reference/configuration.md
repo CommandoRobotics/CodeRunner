@@ -190,3 +190,12 @@ Commits a student's project to their own branch and pushes it to GitHub. See
 | `TEAM_GITHUB_APP_KEY_FILE` | `data/github-app.pem` | The app's private key, readable by the control container. |
 | `TEAM_AUTOSAVE_SECONDS` | `120` | How often unsaved work is copied to an `autosave/` branch. `0` turns autosave off. |
 | `TEAM_SAVE` | `admin` | Who sees Save: `off`, `admin`, or `all`. |
+
+## Team Check
+
+Runs the robot project's own `./check` script in the student's workspace. See
+[decision 103](https://github.com/CommandoRobotics/CodeRunner/blob/team-live/docs/decisions/103-team-check.md).
+
+| Variable | Default | Description |
+|---|---|---|
+| `TEAM_CHECK` | `admin` | Who sees Check: `off`, `admin`, or `all`. |

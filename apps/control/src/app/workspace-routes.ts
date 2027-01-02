@@ -23,6 +23,7 @@ import type { Nt4AutoChooserBridge } from "../nt4-auto";
 import type { RunManager } from "../runs";
 import type { WorkspaceRuntimeProvider } from "../runtime";
 import type { AppStorage } from "../storage";
+import { type TeamCheck, teamCheckResponse } from "../team-check";
 import { type TeamSave, teamSaveResponse } from "../team-save";
 import { webAssetResponse, webShellResponse } from "./assets";
 import {
@@ -106,6 +107,8 @@ export type WorkspaceRouteContext = {
 	stopWorkspace: (workspaceId: WorkspaceId) => Promise<void>;
 	/** Null when Save isn't configured. */
 	teamSave: TeamSave | null;
+	/** Null when Check is off. */
+	teamCheck: TeamCheck | null;
 };
 
 export async function handleWorkspaceRoute(
@@ -579,6 +582,11 @@ export async function handleWorkspaceRoute(
 	if (suffix === "/api/save" || suffix.startsWith("/api/save/")) {
 		const action = suffix.slice("/api/save".length);
 		return teamSaveResponse(ctx.teamSave, storage, auth, request, action);
+	}
+
+	if (suffix === "/api/check" || suffix.startsWith("/api/check/")) {
+		const action = suffix.slice("/api/check".length);
+		return teamCheckResponse(ctx.teamCheck, auth, request, action);
 	}
 
 	// --- Import endpoints ---

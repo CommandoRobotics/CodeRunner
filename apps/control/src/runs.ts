@@ -152,6 +152,13 @@ async function consumeLines(
 }
 
 export class RunManager {
+	/**
+	 * Called before a simulation starts or is stopped. Both run stop-sim.sh, which
+	 * would also kill a robot check's program. Starting waits for the promise.
+	 */
+	onInterrupt:
+		| ((workspaceId: WorkspaceId) => Promise<void> | undefined)
+		| null = null;
 	private readonly commandFactory: RunCommandFactory;
 	private readonly activeBuilds = new Set<string>();
 	private readonly jobsByWorkspace = new Map<WorkspaceId, RunJob>();
@@ -275,6 +282,7 @@ export class RunManager {
 		connection?: RunConnection | null,
 		mode: SimRunMode = "run",
 	): string {
+		const interrupted = this.onInterrupt?.(workspace.id);
 		this.cancelWorkspace(workspace.id);
 
 		const runId = randomRunId();
@@ -322,11 +330,12 @@ export class RunManager {
 			mode,
 			slug: workspace.slug,
 		});
-		void this.runJob(job);
+		void this.runJob(job, interrupted);
 		return runId;
 	}
 
 	stopWorkspace(workspaceId: WorkspaceId): boolean {
+		void this.onInterrupt?.(workspaceId);
 		return this.cancelWorkspace(workspaceId);
 	}
 
@@ -363,7 +372,10 @@ export class RunManager {
 		return true;
 	}
 
-	private async runJob(job: RunJob): Promise<void> {
+	private async runJob(
+		job: RunJob,
+		interrupted?: Promise<void>,
+	): Promise<void> {
 		const startedAt = performance.now();
 		job.buildStartedAtMs = startedAt;
 		try {
@@ -373,6 +385,7 @@ export class RunManager {
 				workspaceId: job.workspace.id,
 				runId: job.id,
 			});
+			await interrupted;
 			if (job.canceled) {
 				this.finishJob(job, "stopped", null);
 				return;

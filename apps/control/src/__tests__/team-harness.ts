@@ -13,6 +13,7 @@ import type {
 } from "@frc-coderunner/contracts";
 import type { ControlApp, ControlAppOptions } from "../app";
 import type { ExecResult, WorkspaceRuntimeCommand } from "../runtime";
+import { PREPARE_SCRIPT } from "../team-check/scripts";
 import {
 	cookieFrom,
 	login,
@@ -60,13 +61,17 @@ class HostExecProvider extends MockWorkspaceRuntimeProvider {
 	private minute = 0;
 
 	private spawn(command: string[]) {
-		expect(command.slice(0, 2)).toEqual(["/command/s6-setuidgid", "abc"]);
+		// Only CodeRunner's own fixed scripts may run as root.
+		const asRoot = command[2] === PREPARE_SCRIPT;
+		if (!asRoot) {
+			expect(command.slice(0, 2)).toEqual(["/command/s6-setuidgid", "abc"]);
+		}
 		const home = join(dirname(this.projectPath), "home");
 		this.minute += 1;
 		const date = `${Math.floor(Date.now() / 1000) + this.minute * 60} +0000`;
 		return Bun.spawn(
 			command
-				.slice(2)
+				.slice(asRoot ? 0 : 2)
 				.map((arg) =>
 					arg === "/workspace/project"
 						? this.projectPath
