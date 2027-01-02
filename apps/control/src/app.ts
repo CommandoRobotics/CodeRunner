@@ -570,6 +570,7 @@ export async function createApp(
 			halsim.close();
 			nt4Auto.close();
 			team?.close();
+			runs.close();
 			storage.close();
 			bootLog.info("shutdown complete");
 		},

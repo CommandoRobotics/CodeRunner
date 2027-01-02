@@ -560,6 +560,14 @@ export class RunManager {
 		}
 	}
 
+	/** Stops waiting for runs, so nothing touches the database after it closes. */
+	close(): void {
+		for (const job of this.jobsByWorkspace.values()) {
+			if (job.readinessTimer !== null) clearTimeout(job.readinessTimer);
+			job.readinessTimer = null;
+		}
+	}
+
 	private releaseBuildSlot(job: RunJob): void {
 		if (job.readinessTimer !== null) {
 			clearTimeout(job.readinessTimer);

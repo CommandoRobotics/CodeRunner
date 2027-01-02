@@ -65,11 +65,12 @@ export class Guides {
 		const ready: Extract<GuidesStatus, { state: "ready" }> = {
 			state: "ready",
 			guides: guides.map(
-				({ id, title, description, example, needs, options }) => ({
+				({ id, title, description, example, asksName, needs, options }) => ({
 					id,
 					title,
 					description,
 					example,
+					asksName,
 					needs,
 					options: options.map((option) => ({
 						id: option.id,
@@ -126,12 +127,13 @@ export class Guides {
 	start(
 		auth: AuthContext,
 		guideId: string,
-		name: string,
+		asked: string,
 		choices: Record<string, string> = {},
 	): Promise<Result> {
 		return this.exclusive(auth, async (id) => {
 			const guide = this.deps.guides.find((each) => each.id === guideId);
 			if (!guide) throw new GuideError("That guide doesn't exist.", 404);
+			const name = guide.asksName ? asked : guide.example;
 			const cls = className(name);
 			if (!cls) {
 				throw new GuideError(
@@ -142,6 +144,14 @@ export class Guides {
 			const files = await this.deps.workspace.read(id);
 			const blocked = blockedReason(files);
 			if (blocked) throw new GuideError(blocked);
+			const missing = guide.libraries.find(
+				({ file }) => !hasLibrary(files, file),
+			);
+			if (missing) {
+				throw new GuideError(
+					`This guide needs the ${missing.name} library, which this project doesn't have. Ask a mentor for the newest starting project.`,
+				);
+			}
 			const vars = guideVars(name, cls, {
 				...chosenWords(guide, choices),
 				...freeSlot(guide, files.get(ROBOT) ?? ""),
@@ -154,7 +164,9 @@ export class Guides {
 			);
 			if (taken) {
 				throw new GuideError(
-					`This project already has a ${cls}. Pick another name.`,
+					guide.asksName
+						? `This project already has a ${cls}. Pick another name.`
+						: `This project already has a ${cls}, and a robot only needs one.`,
 				);
 			}
 			const steps = stepsFor(guide, vars);
@@ -508,12 +520,17 @@ function blockedReason(files: ProjectFiles): string | null {
 		return "Guides need a project made from the team's 2026 starting project. Its RobotContainer has SLOT lines that say where each part goes.";
 	}
 	for (const library of ["REVLib", "AdvantageKit"]) {
-		const file = `vendordeps/${library}`;
-		if (![...files.keys()].some((path) => path.startsWith(file))) {
+		if (!hasLibrary(files, library)) {
 			return `Guides need the ${library} library, which this project doesn't have. Ask a mentor for the newest starting project.`;
 		}
 	}
 	return null;
+}
+
+function hasLibrary(files: ProjectFiles, library: string): boolean {
+	return [...files.keys()].some((path) =>
+		path.startsWith(`vendordeps/${library}`),
+	);
 }
 
 function stepsFor(guide: GuideDefinition, vars: GuideVars): StepDefinition[] {

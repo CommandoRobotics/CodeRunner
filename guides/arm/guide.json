@@ -1263,7 +1263,7 @@
 			"type": "do",
 			"text": [
 				"The rest of this guide needs the real arm, wired up, and a mentor beside you.",
-				"If the arm isn't ready, stop here. Close this guide with the **X**. When you come back, open **Switch project** and press **Continue** beside your guide. It remembers this step."
+				"If the arm isn't ready, stop here. Close this guide with the **X**. When you come back, click **Switch project**, then **Create from a guide**, and press **Continue** beside your guide. It remembers this step."
 			],
 			"action": "Wait here until the arm is built and a mentor is with you.",
 			"done": "The arm and a mentor are here"

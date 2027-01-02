@@ -54,6 +54,8 @@ export const guidesStatusSchema = z.discriminatedUnion("state", [
 				title: z.string(),
 				description: z.string(),
 				example: z.string(),
+				/** False if it's always called `example`. */
+				asksName: z.boolean(),
 				needs: z.array(z.string()),
 				options: z.array(
 					z.object({

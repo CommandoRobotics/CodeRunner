@@ -11,6 +11,7 @@ import {
 	readTextFile,
 	resolvesWithin,
 } from "./debug-marker";
+import { watchGeneratedCode } from "./generated-code";
 import { watchGuideJumps } from "./guide";
 import { hideStartupPanels } from "./startup-panels";
 
@@ -97,6 +98,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	check();
 	hideStartupPanels(context);
 	watchGuideJumps(context, home);
+	watchGeneratedCode(context);
 }
 
 export function deactivate(): void {}

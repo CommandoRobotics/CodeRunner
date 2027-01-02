@@ -15,7 +15,7 @@ const checkSchema = z.discriminatedUnion("kind", [
 		atMost: z.string().optional(),
 		differs: z.string().optional(),
 	}),
-	/** A SPARK CAN ID that no other SPARK in the project uses. */
+	/** A CAN ID that no other device of the same kind in the project uses. */
 	z.strictObject({
 		kind: z.literal("canId"),
 		file: z.string(),
@@ -86,7 +86,14 @@ export const guideFileSchema = z.strictObject({
 	id: z.string().regex(/^[a-z0-9-]{1,30}$/u),
 	title: z.string(),
 	description: z.string(),
+	/** A name like one a student might pick, or the name itself. */
 	example: z.string(),
+	/** False for a part a robot has only one of. It's always called `example`. */
+	asksName: z.boolean().default(true),
+	/** Libraries the project must have, besides the ones every guide needs. */
+	libraries: z
+		.array(z.strictObject({ file: z.string(), name: z.string() }))
+		.default([]),
 	/** What to have ready, listed on the setup form. */
 	needs: z.array(z.string()).default([]),
 	/** Questions on the setup form. Every choice may fill in words. */

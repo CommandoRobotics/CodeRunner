@@ -135,43 +135,53 @@ function checkCanId(
 		return `\`${name}\` needs to be a whole number.`;
 	}
 	const id = result.value;
+	const kind = deviceKind(name);
 	if (id < 1 || id > 62) {
 		return id === 0
-			? `\`${name}\` is still 0, which is what a new motor controller has before it's given a number.`
+			? `\`${name}\` is still 0, which is what a new ${kind} has before it's given a number.`
 			: "CAN IDs go from 1 to 62.";
 	}
 	const inThisFile = [...stripComments(source).matchAll(ID_CONSTANT)].some(
-		([, otherName, value]) => otherName !== name && Number(value) === id,
+		([, otherName = "", value]) =>
+			otherName !== name &&
+			deviceKind(otherName) === kind &&
+			Number(value) === id,
 	);
 	if (inThisFile) {
-		return `You've already used ID ${id} in this file. Every motor controller needs its own number.`;
+		return `You've already used ID ${id} in this file. Every ${kind} needs its own number.`;
 	}
 	for (const [other, text] of files) {
-		if (other !== path && sparkIds(text).has(id)) {
-			return `\`${other.split("/").at(-1)}\` already uses ID ${id}. Every motor controller needs its own number.`;
+		if (other !== path && usedIds(text, kind).has(id)) {
+			return `\`${other.split("/").at(-1)}\` already uses ID ${id}. Every ${kind} needs its own number.`;
 		}
 	}
 	return null;
 }
 
+/** What a CAN ID constant belongs to, going by its name. */
+function deviceKind(constant: string): string {
+	if (/coder/iu.test(constant)) return "CANcoder";
+	if (/pigeon|gyro|imu/iu.test(constant)) return "gyro";
+	if (/talon|canivore/iu.test(constant)) return "Talon";
+	return "motor controller";
+}
+
 /**
- * SPARK IDs a file mentions. Other kinds of device may share a number with a
- * SPARK, so constants that name a sensor don't count.
+ * IDs a file gives to one kind of device. Different kinds may share a number,
+ * because the CAN bus also looks at the kind.
  */
-function sparkIds(source: string): Set<number> {
+function usedIds(source: string, kind: string): Set<number> {
 	const code = stripComments(source);
 	const ids = new Set<number>();
-	for (const match of code.matchAll(
-		/\bnew\s+Spark(?:Max|Flex)\(\s*(\d+)\s*,/gu,
-	)) {
-		ids.add(Number(match[1]));
+	if (kind === "motor controller") {
+		for (const match of code.matchAll(
+			/\bnew\s+Spark(?:Max|Flex)\(\s*(\d+)\s*,/gu,
+		)) {
+			ids.add(Number(match[1]));
+		}
 	}
 	for (const match of code.matchAll(ID_CONSTANT)) {
-		if (
-			!/coder|encoder|pigeon|gyro|imu|talon|canivore/iu.test(match[1] ?? "")
-		) {
-			ids.add(Number(match[2]));
-		}
+		if (deviceKind(match[1] ?? "") === kind) ids.add(Number(match[2]));
 	}
 	return ids;
 }
