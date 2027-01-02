@@ -204,6 +204,7 @@ export async function createApp(
 		saveTries: guideSaveTries,
 		showTries: guideSaveTries,
 	});
+	team?.teamSave.readGuidesWith((files) => guides.inProgress(files));
 	const catalogSource = createCatalogSource(storage.config);
 	const idle = new IdleManager({
 		storage,

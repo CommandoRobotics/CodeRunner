@@ -128,6 +128,7 @@ export type Harness = {
 	saved(body?: object): Promise<TeamSaveResponse>;
 	/** Any other `/api/save` route; fails the test unless it succeeds. */
 	call<T = { message: string }>(action: string, body?: object): Promise<T>;
+	get(action: string): Promise<unknown>;
 	refused(action: string, body?: object): Promise<string>;
 	projects(): Promise<TeamProject[]>;
 	history(): Promise<TeamHistoryItem[]>;
@@ -267,6 +268,7 @@ export async function withTeam(
 				};
 				await fn({
 					call,
+					get: async (action) => (await send(action)).json(),
 					refused: async (action, body) => {
 						const response = await send(action, body);
 						expect(response.ok).toBe(false);

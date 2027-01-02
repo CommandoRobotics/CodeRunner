@@ -521,3 +521,15 @@ describe("checks", () => {
 		);
 	});
 });
+
+test("Continue your work says which guide a project is in the middle of", async () => {
+	await withGuides(async (h) => {
+		expect((await h.post("/start", start)).ok).toBe(true);
+		const [project] = await h.projects();
+		expect(project?.guide).toMatchObject({
+			title: "Arm",
+			name: "Coral-Arm",
+			index: 0,
+		});
+	});
+}, 60_000);

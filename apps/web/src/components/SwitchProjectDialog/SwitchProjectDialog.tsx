@@ -1,5 +1,4 @@
 import {
-	BookOpen,
 	ChevronDown,
 	ChevronRight,
 	Cpu,
@@ -7,14 +6,32 @@ import {
 	RotateCcw,
 	Terminal,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { SiGithub } from "react-icons/si";
+import {
+	type CSSProperties,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { GuideList } from "@/components/Guides/GuideList";
 import type { GuidesApi } from "@/components/Guides/useGuides";
+import {
+	branchName,
+	GuidePage,
+	JumpInPage,
+	optionStyle,
+	Problem,
+	START_OPTIONS,
+	StartHome,
+	type StartOptionId,
+	useTeamBranches,
+} from "@/components/StartWindow";
 import { clock, errorText, fileCount } from "@/components/TeamSave/api";
 import { ContinueWork, projectName } from "@/components/TeamSave/ContinueWork";
 import {
 	type BackupState,
+	isOpenNow,
 	useSwitchSafety,
 } from "@/components/TeamSave/useSwitchSafety";
 import { Badge } from "@/components/ui/badge";
@@ -33,12 +50,14 @@ import { type ProjectSwapKind, useProjectSwap } from "@/hooks/useProjectSwap";
 import type {
 	LessonCatalogEntry,
 	LessonModule,
+	TeamBranch,
 	TeamProject,
 } from "@/lib/contracts";
 import { cn } from "@/lib/utils";
 import {
 	catalogContainsModule,
 	countCatalogModules,
+	findCatalogModule,
 	folderPathKey,
 	groupCatalogBlocks,
 } from "./module-groups";
@@ -134,6 +153,7 @@ function ModuleCard({
 						type="button"
 						size="sm"
 						className="h-7 px-3 text-[12px]"
+						style={optionStyle("lessons")}
 						onClick={() => onChoose(module)}
 					>
 						Load
@@ -292,6 +312,42 @@ function CatalogTree({
 	);
 }
 
+/** The option a page belongs to, in its color, so it's clear what comes next. */
+function PageHeader({
+	page,
+	heading,
+	onBack,
+}: {
+	page: StartOptionId;
+	/** Whether this is the window's title, or only says where you are. */
+	heading: boolean;
+	onBack: (() => void) | null;
+}) {
+	const { title, icon: Icon } = START_OPTIONS[page];
+	return (
+		<div
+			style={optionStyle(page)}
+			className="flex min-h-14 items-center gap-3 px-5 py-2.5 pr-12"
+		>
+			{onBack && (
+				<button
+					type="button"
+					onClick={onBack}
+					className="h-9 rounded-lg border-2 border-current px-3 text-[13px] font-semibold outline-none hover:bg-black/10 focus-visible:ring-3 focus-visible:ring-current"
+				>
+					Back
+				</button>
+			)}
+			<Icon className="size-6 shrink-0" aria-hidden="true" />
+			{heading ? (
+				<DialogTitle className="text-[17px] font-bold">{title}</DialogTitle>
+			) : (
+				<p className="text-[17px] font-bold">{title}</p>
+			)}
+		</div>
+	);
+}
+
 function ContinueSummary({ project }: { project: TeamProject }) {
 	const { autosave, savedAt, repo } = project;
 	return (
@@ -310,10 +366,12 @@ function BackupNotice({ backup }: { backup: BackupState }) {
 	if (backup.state === "off") return null;
 	if (backup.state === "failed") {
 		return (
-			<p role="alert" className="mt-3 text-[12.5px] text-destructive">
-				Your current work isn't backed up. {backup.reason} Switching now would
-				lose it.
-			</p>
+			<div className="mt-3">
+				<Problem>
+					Your current work isn't backed up. {backup.reason} Switching now would
+					lose it.
+				</Problem>
+			</div>
 		);
 	}
 	return (
@@ -339,6 +397,15 @@ export function SwitchProjectDialog({
 	const { modules, error, loading } = useLessons(open ? workspaceSlug : null);
 	const { state, startSwap, reset } = useProjectSwap(workspaceSlug);
 	const safety = useSwitchSafety(open ? workspaceSlug : null);
+	const team = useTeamBranches(open ? workspaceSlug : null);
+	/** The option being used, or null on the first page. */
+	const [page, setPage] = useState<StartOptionId | null>(null);
+	/** A picked guide. Its questions come once the code it goes into is open. */
+	const [guide, setGuide] = useState<{ id: string; ready: boolean } | null>(
+		null,
+	);
+	const titleRef = useRef<HTMLHeadingElement>(null);
+	const [branchError, setBranchError] = useState<string | null>(null);
 	const [backup, setBackup] = useState<BackupState>({ state: "off" });
 	/** The work to open once its repository has been imported. */
 	const [opening, setOpening] = useState<{
@@ -351,8 +418,6 @@ export function SwitchProjectDialog({
 	} | null>(null);
 
 	const [pending, setPending] = useState<Pending | null>(null);
-	const [url, setUrl] = useState("");
-	const [urlError, setUrlError] = useState("");
 	const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(
 		new Set(),
 	);
@@ -392,12 +457,23 @@ export function SwitchProjectDialog({
 		}
 	}, [imported, openingWork, onSwapComplete]);
 
+	// With the code in place, a picked guide goes on to its questions.
+	useEffect(() => {
+		if (!succeeded || openingWork || !guide || guide.ready) return;
+		setGuide({ ...guide, ready: true });
+		setPending(null);
+		setOpening(null);
+		setOpenResult(null);
+		reset();
+	}, [succeeded, openingWork, guide, reset]);
+
 	const resetAll = useCallback(() => {
 		setPending(null);
 		setOpening(null);
 		setOpenResult(null);
-		setUrl("");
-		setUrlError("");
+		setPage(null);
+		setGuide(null);
+		setBranchError(null);
 		setCollapsedFolders(new Set());
 		reset();
 	}, [reset]);
@@ -407,30 +483,6 @@ export function SwitchProjectDialog({
 		resetAll();
 		onOpenChange(false);
 	}, [running, resetAll, onOpenChange]);
-
-	const validateUrl = useCallback((value: string): boolean => {
-		const trimmed = value.trim();
-		if (!trimmed) {
-			setUrlError("Enter a GitHub repository URL.");
-			return false;
-		}
-		if (/^git@/i.test(trimmed)) {
-			setUrlError("SSH URLs are not supported. Use an HTTPS GitHub URL.");
-			return false;
-		}
-		try {
-			const parsed = new URL(trimmed);
-			if (parsed.hostname !== "github.com") {
-				setUrlError("Only github.com URLs are supported.");
-				return false;
-			}
-		} catch {
-			setUrlError("That doesn't look like a valid URL.");
-			return false;
-		}
-		setUrlError("");
-		return true;
-	}, []);
 
 	const run = useCallback(
 		(next: Pending, autosave: string | null = null) => {
@@ -472,6 +524,40 @@ export function SwitchProjectDialog({
 		[projectEmpty, run, startBackup],
 	);
 
+	const openBranch = useCallback(
+		(branch: TeamBranch) => {
+			if (team.code?.state !== "ready") return;
+			const { repo } = team.code;
+			setBranchError(null);
+			if (branch.mine) {
+				// The student's own branch may have an autosave newer than what is on
+				// it, so open it the way Continue your work does.
+				const project = safety.projects.find(
+					(each) => each.repo === repo && each.branch === branch.name,
+				);
+				if (project) {
+					choose({ kind: "continue", project });
+					return;
+				}
+				if (safety.listError) {
+					setBranchError(safety.listError);
+					return;
+				}
+			}
+			choose({
+				kind: "import",
+				url: `https://github.com/${repo}/tree/${branch.name}`,
+			});
+		},
+		[team.code, safety.projects, safety.listError, choose],
+	);
+
+	const goBack = useCallback(() => {
+		setBranchError(null);
+		if (guide) setGuide(null);
+		else setPage(null);
+	}, [guide]);
+
 	const chooseModule = useCallback(
 		(module: LessonModule) => choose({ kind: "lesson", module }),
 		[choose],
@@ -494,11 +580,27 @@ export function SwitchProjectDialog({
 		});
 	}, []);
 
-	const repoName = useMemo(() => {
+	const importName = useMemo(() => {
 		if (pending?.kind !== "import") return "";
-		const match = /github\.com\/([^/]+\/[^/]+)/i.exec(pending.url);
-		return match ? match[1]?.replace(/\.git$/, "") : pending.url;
+		const match = /github\.com\/([^/]+\/[^/]+)(?:\/tree\/(.+))?/i.exec(
+			pending.url,
+		);
+		const repo = match?.[1]?.replace(/\.git$/, "");
+		if (!repo) return pending.url;
+		return match?.[2] ? `${match[2]} from ${repo}` : repo;
 	}, [pending]);
+
+	const openNow = useMemo(() => {
+		if (projectEmpty) return null;
+		const { current } = safety;
+		if (current?.branch?.startsWith("work/")) {
+			return branchName(current.branch);
+		}
+		if (current?.branch) {
+			return `${current.branch} in ${current.repo.split("/")[1]}`;
+		}
+		return findCatalogModule(modules, currentModule)?.title ?? "your project";
+	}, [projectEmpty, safety, modules, currentModule]);
 
 	const losesWork = backup.state !== "working" && backup.state !== "safe";
 	const showConfirm = pending !== null && state.status === "idle";
@@ -514,23 +616,78 @@ export function SwitchProjectDialog({
 			<DialogContent
 				className={cn(
 					"gap-0 overflow-hidden p-0",
-					showProgress || showConfirm ? "sm:max-w-md" : "sm:max-w-2xl",
+					page &&
+						"[&_[data-slot=dialog-close]]:top-3.5 [&_[data-slot=dialog-close]]:text-(--on-header) [&_[data-slot=dialog-close]]:hover:bg-black/10",
+					showProgress || showConfirm
+						? "sm:max-w-md"
+						: page
+							? "sm:max-w-2xl"
+							: "sm:max-w-3xl",
 				)}
+				// A highlighted option would look like the recommended one.
+				initialFocus={titleRef}
+				style={
+					page
+						? ({
+								boxShadow: `0 0 0 2px ${START_OPTIONS[page].color}`,
+								"--on-header": START_OPTIONS[page].text,
+							} as CSSProperties)
+						: undefined
+				}
 				showCloseButton={!running}
 			>
-				{/* ── Browse ─────────────────────────────────────────────── */}
-				{!showConfirm && !showProgress && (
-					<>
-						<DialogHeader className="border-b border-border px-5 py-4">
-							<DialogTitle className="text-[15px]">Switch project</DialogTitle>
-							<DialogDescription className="text-[12.5px]">
-								Opening other work, a lesson, or a team repo replaces what's in
-								your workspace. Guides add to it.
-							</DialogDescription>
-						</DialogHeader>
+				{page && (
+					<PageHeader
+						page={page}
+						heading={!showConfirm && !showProgress}
+						onBack={showConfirm || showProgress ? null : goBack}
+					/>
+				)}
 
-						<ScrollArea className="max-h-[60vh]">
-							<div className="px-5 py-4">
+				{/* ── First page ─────────────────────────────────────────── */}
+				{!page && (
+					<>
+						<DialogHeader className="px-6 pt-5">
+							<DialogTitle
+								ref={titleRef}
+								tabIndex={-1}
+								className="text-[20px] font-semibold outline-none"
+							>
+								What do you want to do?
+							</DialogTitle>
+						</DialogHeader>
+						<div className="max-h-[80vh] overflow-y-auto">
+							<StartHome
+								projects={safety.projects}
+								loading={safety.loading}
+								error={safety.listError}
+								showGuides={guides?.status.state === "ready"}
+								openNow={openNow}
+								onContinue={(project) => {
+									if (!projectEmpty && isOpenNow(project, safety.current)) {
+										handleClose();
+										return;
+									}
+									setPage("continue");
+									choose({ kind: "continue", project });
+								}}
+								onPick={setPage}
+								onClose={handleClose}
+							/>
+						</div>
+					</>
+				)}
+
+				{/* ── The picked option ──────────────────────────────────── */}
+				{page && !showConfirm && !showProgress && (
+					<div className="max-h-[70vh] overflow-y-auto">
+						{branchError && (
+							<div className="px-6 pt-5">
+								<Problem>{branchError}</Problem>
+							</div>
+						)}
+						{page === "continue" && (
+							<div className="px-6 py-5">
 								<ContinueWork
 									projects={safety.projects}
 									loading={safety.loading}
@@ -539,18 +696,49 @@ export function SwitchProjectDialog({
 										choose({ kind: "continue", project })
 									}
 								/>
-								{guides && <GuideList guides={guides} onOpened={handleClose} />}
-								<div className="mb-2.5 flex items-center gap-2">
-									<BookOpen className="size-3.5 text-muted-foreground" />
-									<h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-										Lessons
-									</h3>
+							</div>
+						)}
+						{page === "code" && (
+							<JumpInPage
+								team={team}
+								busy={safety.loading}
+								onOpen={openBranch}
+								onImport={(url) => choose({ kind: "import", url })}
+							/>
+						)}
+						{page === "guide" &&
+							guides &&
+							(guide?.ready ? (
+								<div className="px-6 py-5">
+									<GuideList
+										guides={guides}
+										only={guide.id}
+										onOpened={handleClose}
+									/>
 								</div>
-
+							) : (
+								<GuidePage
+									guides={guides}
+									team={team}
+									openNow={openNow}
+									busy={safety.loading}
+									onStart={(id, branch) => {
+										setGuide({ id, ready: branch === null });
+										if (branch) openBranch(branch);
+									}}
+									onOpened={handleClose}
+								/>
+							))}
+						{page === "lessons" && (
+							<div className="px-6 py-5">
+								<p className="mb-3 text-[12.5px] text-muted-foreground">
+									Lessons aren't saved to GitHub. Opening something else loses
+									the changes you made in one.
+								</p>
 								{error && (
-									<p className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
-										{error}
-									</p>
+									<div className="mb-3">
+										<Problem>{error}</Problem>
+									</div>
 								)}
 								{loading && modules.length === 0 && (
 									<p className="py-6 text-center text-[12.5px] text-muted-foreground">
@@ -573,60 +761,9 @@ export function SwitchProjectDialog({
 									onChoose={chooseModule}
 									onReset={resetModule}
 								/>
-
-								{/* ── Import from GitHub ─────────────────────────── */}
-								<div className="mt-5 border-t border-border pt-4">
-									<div className="mb-2.5 flex items-center gap-2">
-										<SiGithub className="size-3.5 text-muted-foreground" />
-										<h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-											Import from GitHub
-										</h3>
-									</div>
-									<p className="mb-2.5 text-[11.5px] leading-snug text-muted-foreground">
-										Load a public team repo for build season. Keeps git history
-										so you can push from the editor terminal once you sign in.
-									</p>
-									<div className="flex items-start gap-2">
-										<div className="flex-1">
-											<input
-												type="url"
-												className="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[12.5px] shadow-xs outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
-												placeholder="https://github.com/team1234/robot-2026"
-												value={url}
-												onChange={(e) => {
-													setUrl(e.target.value);
-													setUrlError("");
-												}}
-												onKeyDown={(e) => {
-													if (e.key === "Enter") {
-														if (validateUrl(url))
-															choose({ kind: "import", url: url.trim() });
-													}
-												}}
-											/>
-											{urlError && (
-												<p className="mt-1 text-[11px] text-destructive">
-													{urlError}
-												</p>
-											)}
-										</div>
-										<Button
-											type="button"
-											variant="outline"
-											size="sm"
-											className="h-8 shrink-0 px-3 text-[12.5px]"
-											onClick={() => {
-												if (validateUrl(url))
-													choose({ kind: "import", url: url.trim() });
-											}}
-										>
-											Import
-										</Button>
-									</div>
-								</div>
 							</div>
-						</ScrollArea>
-					</>
+						)}
+					</div>
 				)}
 
 				{/* ── Confirm ────────────────────────────────────────────── */}
@@ -646,7 +783,7 @@ export function SwitchProjectDialog({
 								{pending.kind === "import" ? (
 									<>
 										This replaces your workspace with{" "}
-										<strong className="text-foreground">{repoName}</strong>.
+										<strong className="text-foreground">{importName}</strong>.
 									</>
 								) : pending.kind === "continue" ? (
 									<ContinueSummary project={pending.project} />
@@ -676,7 +813,10 @@ export function SwitchProjectDialog({
 							<Button
 								type="button"
 								variant="outline"
-								onClick={() => setPending(null)}
+								onClick={() => {
+									setPending(null);
+									setGuide(null);
+								}}
 							>
 								Back
 							</Button>
@@ -703,6 +843,7 @@ export function SwitchProjectDialog({
 									)}
 									<Button
 										type="button"
+										style={page ? optionStyle(page) : undefined}
 										disabled={backup.state === "working"}
 										onClick={() =>
 											run(pending, pending.project.autosave?.id ?? null)
@@ -714,8 +855,11 @@ export function SwitchProjectDialog({
 							) : (
 								<Button
 									type="button"
-									variant={
-										backup.state === "failed" ? "destructive" : "default"
+									variant={backup.state === "failed" ? "outline" : "default"}
+									style={
+										page && backup.state !== "failed"
+											? optionStyle(page)
+											: undefined
 									}
 									disabled={backup.state === "working"}
 									onClick={() => run(pending)}
@@ -753,7 +897,10 @@ export function SwitchProjectDialog({
 
 						{running && (
 							<div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-								<div className="h-full w-3/5 animate-pulse rounded-full bg-primary" />
+								<div
+									style={page ? optionStyle(page) : undefined}
+									className="h-full w-3/5 animate-pulse rounded-full bg-primary"
+								/>
 							</div>
 						)}
 
@@ -772,7 +919,7 @@ export function SwitchProjectDialog({
 							<p
 								className={cn(
 									"mt-3 text-[12.5px]",
-									succeeded ? "text-foreground" : "text-destructive",
+									succeeded ? "text-foreground" : "font-medium text-foreground",
 								)}
 							>
 								{openResult?.message ?? state.message}
