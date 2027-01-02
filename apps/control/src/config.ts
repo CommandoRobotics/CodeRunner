@@ -64,7 +64,7 @@ export type ControlConfig = {
 	teamGithubAppKeyFile: string;
 	/** Who sees the Save button. */
 	teamSave: "off" | "admin" | "all";
-	/** Who sees the Check button (decision 103). */
+	/** Who sees the Check button (decision 104). */
 	teamCheck: "off" | "admin" | "all";
 	/** How often unsaved work is autosaved; 0 turns autosave off. */
 	teamAutosaveSeconds: number;

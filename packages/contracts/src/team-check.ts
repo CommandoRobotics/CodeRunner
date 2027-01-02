@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Team Check: runs the project's own `./check` and shows the result (decision 103). */
+/** Team Check: runs the project's own `./check` and shows the result (decision 104). */
 export const teamCheckOutcomeSchema = z.enum([
 	"pass",
 	"fail",

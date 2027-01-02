@@ -194,7 +194,7 @@ Commits a student's project to their own branch and pushes it to GitHub. See
 ## Team Check
 
 Runs the robot project's own `./check` script in the student's workspace. See
-[decision 103](https://github.com/CommandoRobotics/CodeRunner/blob/team-live/docs/decisions/103-team-check.md).
+[decision 104](https://github.com/CommandoRobotics/CodeRunner/blob/team-live/docs/decisions/104-team-check.md).
 
 | Variable | Default | Description |
 |---|---|---|
