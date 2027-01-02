@@ -1,0 +1,1484 @@
+{
+	"id": "elevator",
+	"title": "Elevator",
+	"description": "Stages that slide straight up, to lift something to set heights.",
+	"example": "Lift",
+	"needs": [
+		"The CAN ID (the number) of each motor controller",
+		"The gear ratio between the motor and the drum or sprocket",
+		"The size of the drum, or the sprocket's number of teeth",
+		"How many stages slide",
+		"How high the carriage goes, in inches, and what it weighs in pounds",
+		"Some time. You can stop whenever you like and pick it up again later.",
+		"Not built yet? Estimates are fine. You can change every number later."
+	],
+	"options": [
+		{
+			"id": "motor",
+			"label": "Which motor lifts the elevator?",
+			"help": "Look for a label on the motor, or ask a mentor or the mechanical team.",
+			"choices": [
+				{
+					"id": "neo",
+					"label": "NEO (V1.1)",
+					"words": {
+						"motorName": "NEO",
+						"simMotor": "DCMotor.getNEO({{motorCountNumber}})",
+						"currentLimit": "40",
+						"motorType": "kBrushless",
+						"turnsPerVolt": "7.88"
+					}
+				},
+				{
+					"id": "neo2",
+					"label": "NEO 2.0",
+					"words": {
+						"motorName": "NEO 2.0",
+						"simMotor": "DCMotor.getNEO({{motorCountNumber}})",
+						"currentLimit": "40",
+						"motorType": "kBrushless",
+						"turnsPerVolt": "7.88"
+					}
+				},
+				{
+					"id": "vortex",
+					"label": "NEO Vortex",
+					"words": {
+						"motorName": "NEO Vortex",
+						"simMotor": "DCMotor.getNeoVortex({{motorCountNumber}})",
+						"currentLimit": "40",
+						"motorType": "kBrushless",
+						"turnsPerVolt": "9.42"
+					}
+				},
+				{
+					"id": "neo550",
+					"label": "NEO 550 (small)",
+					"note": "Small motors overheat quickly. Only for a light elevator with a large gear ratio.",
+					"words": {
+						"motorName": "NEO 550",
+						"simMotor": "DCMotor.getNeo550({{motorCountNumber}})",
+						"currentLimit": "20",
+						"motorType": "kBrushless",
+						"turnsPerVolt": "15.28"
+					}
+				},
+				{
+					"id": "core-hex",
+					"label": "Core Hex",
+					"note": "Only for a very light elevator. Leave its built-in gearbox out of the gear ratio. Ask a mentor to check that this season's rules allow it.",
+					"words": {
+						"motorName": "Core Hex",
+						"simMotor": "new DCMotor(\n              12.0,\n              3.2,\n              4.4,\n              0.2,\n              Units.rotationsPerMinuteToRadiansPerSecond(125.0),\n              {{motorCountNumber}})",
+						"currentLimit": "4",
+						"motorType": "kBrushed",
+						"turnsPerVolt": "0.17"
+					}
+				}
+			]
+		},
+		{
+			"id": "controller",
+			"label": "Which motor controller is it wired to?",
+			"help": "The small box between the battery wires and the motor.",
+			"choices": [
+				{
+					"id": "max",
+					"label": "SPARK MAX",
+					"note": "A NEO Vortex needs REV's Solo Adapter to work with a SPARK MAX.",
+					"words": {
+						"Spark": "SparkMax",
+						"sparkName": "SPARK MAX"
+					}
+				},
+				{
+					"id": "flex",
+					"label": "SPARK Flex",
+					"note": "Any motor except a NEO Vortex needs REV's Flex Dock to work with a SPARK Flex.",
+					"words": {
+						"Spark": "SparkFlex",
+						"sparkName": "SPARK Flex"
+					}
+				}
+			]
+		},
+		{
+			"id": "motors",
+			"label": "How many motors lift the elevator?",
+			"choices": [
+				{
+					"id": "one",
+					"label": "One",
+					"words": {
+						"motorCount": "one",
+						"motorCountNumber": "1"
+					}
+				},
+				{
+					"id": "two",
+					"label": "Two that work together",
+					"note": "Both must be the same kind of motor and motor controller.",
+					"words": {
+						"motorCount": "two",
+						"motorCountNumber": "2"
+					}
+				}
+			]
+		},
+		{
+			"id": "bottom",
+			"label": "How will it know where the bottom is?",
+			"help": "The code measures every height from the bottom, so it has to know where that is.",
+			"choices": [
+				{
+					"id": "switch",
+					"label": "A limit switch at the bottom",
+					"note": "A limit switch is a small button that the carriage presses. Plug it into the first motor controller, as its reverse limit switch. If there are two motors, plug it into that same one.",
+					"words": {}
+				},
+				{
+					"id": "start",
+					"label": "It always starts at the bottom",
+					"note": "Someone has to push the elevator all the way down every time before the robot is switched on.",
+					"words": {}
+				}
+			]
+		}
+	],
+	"slots": [
+		{
+			"id": "elevator",
+			"words": {
+				"controller": "m_operatorController",
+				"person": "the operator",
+				"port": "1",
+				"portName": "Operator",
+				"button1": "povDown",
+				"label1": "D-pad down",
+				"key1": "X",
+				"button2": "povRight",
+				"label2": "D-pad right",
+				"key2": "V",
+				"button3": "povUp",
+				"label3": "D-pad up",
+				"key3": "Z"
+			}
+		}
+	],
+	"files": {
+		"constants": ["Constants.java", "{{Class}}Constants.java"],
+		"hardware": ["Hardware.java", "{{Class}}Hardware.java"],
+		"real": ["HardwareReal.java", "{{Class}}HardwareReal.java"],
+		"sim": ["HardwareSim.java", "{{Class}}HardwareSim.java"],
+		"subsystem": ["Subsystem.java", "{{Class}}.java"]
+	},
+	"steps": [
+		{
+			"id": "welcome",
+			"section": "Look around",
+			"title": "Welcome!",
+			"type": "read",
+			"text": [
+				"I've added 5 new files that we'll need for the {{title}}. Let's explore them together, one at a time. You don't need to understand every line. You just need to know what each file is for.",
+				"Code is a list of instructions that the robot follows. This blue strip will always tell you what to do next, and the code window below will jump to the right place by itself."
+			],
+			"action": "Press **Next** to see the first file."
+		},
+		{
+			"id": "see-constants",
+			"title": "File 1 of 5: the numbers",
+			"type": "read",
+			"file": "constants",
+			"find": "^public (final )?(class|interface) ",
+			"text": [
+				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}Constants.java`",
+				"This file holds every number that describes the elevator, such as how high it goes. Each number has a name that starts with `k`, which is short for **constant**: a number that doesn't change while the robot runs.",
+				"The lines between `/**` and `*/` are **comments**. They're notes for people. The robot skips them."
+			],
+			"action": "Press **Next** to see the second file."
+		},
+		{
+			"id": "see-hardware",
+			"title": "File 2 of 5: what an elevator can do",
+			"type": "read",
+			"file": "hardware",
+			"find": "^public (final )?(class|interface) ",
+			"text": [
+				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}Hardware.java`",
+				"This short file lists what any elevator must be able to do: get pushed by its motor, and say how high it is. It doesn't say how. The next two files do that, in two different ways."
+			],
+			"action": "Press **Next** to see the third file."
+		},
+		{
+			"id": "see-real",
+			"title": "File 3 of 5: the real motor",
+			"type": "read",
+			"file": "real",
+			"find": "^public (final )?(class|interface) ",
+			"text": [
+				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}HardwareReal.java`",
+				"This is the only file that talks to the real motor. It does that through a **motor controller**: the small box ({{sparkName}}) that sits between the battery and the motor and decides how much power gets through."
+			],
+			"action": "Press **Next** to see the fourth file."
+		},
+		{
+			"id": "see-sim",
+			"title": "File 4 of 5: the pretend motor",
+			"type": "read",
+			"file": "sim",
+			"find": "^public (final )?(class|interface) ",
+			"text": [
+				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}HardwareSim.java`",
+				"This one pretends to be an elevator, with real gravity. It lets you try your code on this screen before the elevator is even built. That's called a **simulator**. You won't need to change anything in this file."
+			],
+			"action": "Press **Next** to see the last file."
+		},
+		{
+			"id": "see-subsystem",
+			"title": "File 5 of 5: the elevator itself",
+			"type": "read",
+			"file": "subsystem",
+			"find": "^public (final )?(class|interface) ",
+			"text": [
+				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}.java`",
+				"This file decides what the elevator does, like a brain. It says where to go, and the hardware files do the moving. Programmers call each part of a robot like this a **subsystem**."
+			],
+			"action": "Press **Next** to start describing your elevator."
+		},
+		{
+			"id": "how-it-works",
+			"section": "Describe your elevator",
+			"title": "How an elevator works",
+			"type": "read",
+			"file": "constants",
+			"marker": "motor-id",
+			"text": [
+				"An elevator lifts things straight up. A motor turns a **drum** (a spool that winds rope) or a **sprocket** (a wheel with teeth that pulls a chain or belt).",
+				"The parts that slide are called **stages**. The last one is the **carriage**. It carries whatever the elevator is for, such as an intake.",
+				"Ours is a **cascading** elevator. All its stages slide at the same time, each one riding on the one before it."
+			],
+			"action": "Press **Next** to start with the motor."
+		},
+		{
+			"id": "motor-id",
+			"title": "The motor's number",
+			"type": "fill",
+			"file": "constants",
+			"marker": "motor-id",
+			"text": [
+				"All the motor controllers on the robot share one pair of wires, called the **CAN bus**. Each one has its own number, a **CAN ID**, so it knows which messages are for it.",
+				"I've selected the `0` for you. Whatever you type replaces it."
+			],
+			"action": "Type the CAN ID of the elevator's motor controller, then press **Check and go on**.",
+			"hint": "Look for a label on the motor controller, or ask whoever wired it. If nobody has picked a number yet, use `22`. Our team keeps 22 and 23 for the elevator.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kMotorCanId"
+				}
+			],
+			"answer": {
+				"kMotorCanId": "22"
+			}
+		},
+		{
+			"id": "second-motor-id",
+			"title": "The second motor's number",
+			"type": "fill",
+			"file": "constants",
+			"marker": "second-motor-id",
+			"when": {
+				"motors": "two"
+			},
+			"text": [
+				"The second motor controller needs its own number, different from the first."
+			],
+			"action": "Type the CAN ID of the second motor controller, then press **Check and go on**.",
+			"hint": "It can't be the same as `kMotorCanId`. Our team keeps 22 and 23 for the elevator.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kSecondMotorCanId"
+				}
+			],
+			"answer": {
+				"kSecondMotorCanId": "23"
+			}
+		},
+		{
+			"id": "second-motor-direction",
+			"title": "Do the motors face each other?",
+			"type": "fill",
+			"file": "constants",
+			"marker": "second-motor-direction",
+			"line": "kSecondMotorOpposed",
+			"when": {
+				"motors": "two"
+			},
+			"text": [
+				"Picture two motors on opposite ends of one shaft, facing each other. To turn the shaft the same way, one has to spin clockwise and the other counterclockwise. The code calls that **opposed**.",
+				"`true` means yes, they're opposed. `false` means no, they spin the same way."
+			],
+			"action": "Leave `true` or change it to `false`, delete `// not set` at the end of the line, then press **Check and go on**.",
+			"warning": "If this is wrong, the motors fight each other and overheat. Ask a mentor if you're not sure.",
+			"checks": [
+				{
+					"kind": "gone",
+					"file": "constants",
+					"pattern": "kSecondMotorOpposed = .*// not set",
+					"message": "Once the line is right, delete `// not set` at the end of it."
+				},
+				{
+					"kind": "matches",
+					"file": "constants",
+					"pattern": "kSecondMotorOpposed = (true|false);",
+					"message": "`kSecondMotorOpposed` has to be `true` or `false`, in small letters."
+				}
+			],
+			"answer": {
+				"kSecondMotorOpposed": "true",
+				"remove": "(?<=kSecondMotorOpposed = [^;]{1,20};) // not set"
+			}
+		},
+		{
+			"id": "gear-ratio",
+			"title": "Gear ratio",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gear-ratio",
+			"text": [
+				"Motors spin fast but weakly. Gears trade that speed for strength. The **gear ratio** is how many times the motor turns to turn the drum or sprocket once. If a gearbox says 10:1, the ratio is `10.0`.",
+				"If there are several gearboxes, multiply them: `5.0 * 2.0` is a 5:1 and a 2:1. In code, `*` means times and `/` means divided by."
+			],
+			"action": "Type the gear ratio, then press **Check and go on**.",
+			"hint": "For a chain or belt, divide the big sprocket's teeth by the small one's: `60.0 / 18.0`. Always include the `.0`. Without it, Java throws away the remainder, so `150 / 7` gives 21 instead of 21.43.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kGearRatio",
+					"min": 0.5,
+					"max": 200
+				}
+			],
+			"answer": {
+				"kGearRatio": "5.0 * 2.0"
+			}
+		},
+		{
+			"id": "travel-per-turn",
+			"title": "How far one turn pulls",
+			"type": "fill",
+			"file": "constants",
+			"marker": "travel-per-turn",
+			"text": [
+				"When the drum or sprocket turns once, how many inches of rope, chain or belt does it pull?",
+				"**Drum:** 3.14 times its diameter, which is the distance across it. For a drum 1.5 inches across, type `3.14 * 1.5`.",
+				"**Chain sprocket:** the number of teeth times the **pitch**, which is the distance from one tooth to the next. For 22 teeth on #25 chain, type `22.0 * 0.25`."
+			],
+			"action": "Type how many inches one turn pulls, then press **Check and go on**.",
+			"hint": "The pitch of #25 chain is `0.25` and #35 chain is `0.375`. For a belt with 5 mm teeth it's `0.197`. Not built yet? Ask the mechanical team for the plan, or use `22.0 * 0.25` for now.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kTravelPerTurnInches",
+					"min": 0.5,
+					"max": 30
+				}
+			],
+			"answer": {
+				"kTravelPerTurnInches": "22.0 * 0.25"
+			}
+		},
+		{
+			"id": "moving-stages",
+			"title": "Count the stages that slide",
+			"type": "fill",
+			"file": "constants",
+			"marker": "moving-stages",
+			"text": [
+				"Count every part that slides up, and include the carriage. Don't count the frame that's bolted to the robot.",
+				"This matters because each stage rides on the one before it, so their movement adds up. When the first stage rises 10 inches:",
+				"**1** stage slides: the carriage rises 10 inches.   **2** slide: it rises 20.   **3** slide: it rises 30."
+			],
+			"action": "Type the number of sliding stages, such as `2`, then press **Check and go on**.",
+			"hint": "This one is a whole number, so it has no `.0`. To be sure, lift the first stage by hand on the real elevator, and measure how far the carriage moved.",
+			"warning": "If this is wrong, every height is wrong, and the elevator can hit its top.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kMovingStages",
+					"min": 1,
+					"max": 4,
+					"what": "number"
+				},
+				{
+					"kind": "matches",
+					"file": "constants",
+					"pattern": "kMovingStages = \\d+;",
+					"message": "`kMovingStages` has to be a whole number, such as `2`."
+				}
+			],
+			"answer": {
+				"kMovingStages": "2"
+			}
+		},
+		{
+			"id": "inches-per-turn",
+			"title": "The code does the math",
+			"type": "read",
+			"file": "constants",
+			"marker": "inches-per-turn",
+			"line": "kInchesPerMotorTurn",
+			"text": [
+				"Look at the highlighted line. It uses your last three numbers to work out how far the carriage moves each time the motor turns once. The motor can only count its own turns, so this is how the code knows the height.",
+				"Letting the code do the math means that if the gears change later, you only change one number."
+			],
+			"action": "Nothing to change here. Press **Next**."
+		},
+		{
+			"id": "carriage-weight",
+			"title": "How heavy it is",
+			"type": "fill",
+			"file": "constants",
+			"marker": "carriage-weight",
+			"text": [
+				"Count the carriage and everything it carries. If other stages slide too, add half of their weight. Use pounds.",
+				"The simulator uses this to work out how hard gravity pulls. A good guess is fine for now."
+			],
+			"action": "Type the weight in pounds, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kCarriageWeightPounds",
+					"min": 0.5,
+					"max": 120
+				}
+			],
+			"answer": {
+				"kCarriageWeightPounds": "12.0"
+			}
+		},
+		{
+			"id": "max-height",
+			"title": "The highest it can go",
+			"type": "fill",
+			"file": "constants",
+			"marker": "max-height",
+			"text": [
+				"We measure height in inches. `0` is the carriage at the very bottom.",
+				"How far up can the **carriage** go? Stop 1 inch before it would hit the top."
+			],
+			"action": "Type the highest height in inches, then press **Check and go on**.",
+			"hint": "Measure how far the carriage moves, not how tall the elevator is. If it goes up 51 inches before it hits the top, type `50.0`.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kMaxHeightInches",
+					"min": 3,
+					"max": 110,
+					"what": "height"
+				}
+			],
+			"answer": {
+				"kMaxHeightInches": "50.0"
+			}
+		},
+		{
+			"id": "bottom-switch-read",
+			"title": "The switch at the bottom",
+			"type": "read",
+			"file": "constants",
+			"marker": "find-bottom",
+			"line": "kFindBottomVolts",
+			"when": {
+				"bottom": "switch"
+			},
+			"text": [
+				"When the robot is switched on, the code doesn't know how high the carriage is. So the first time the robot is enabled, the motor lowers the carriage slowly until it presses the **limit switch**. From then on, the code knows that's height 0.",
+				"The highlighted number is how gently it does that. It's in **volts**, which is how hard we push the motor. Full power is 12, so 0.5 is very gentle."
+			],
+			"action": "Nothing to change here. Press **Next**."
+		},
+		{
+			"id": "bottom-start-read",
+			"title": "It has to start at the bottom",
+			"type": "read",
+			"file": "constants",
+			"marker": "max-height",
+			"when": {
+				"bottom": "start"
+			},
+			"text": [
+				"You told me this elevator has no switch at the bottom. The code can only count motor turns, so it calls wherever the carriage is when the robot is switched on height 0."
+			],
+			"action": "Remember to push the elevator all the way down before switching the robot on. Then press **Next**.",
+			"warning": "If the carriage isn't at the bottom when the robot is switched on, every height is wrong and the limits can't protect it."
+		},
+		{
+			"id": "stow-height",
+			"section": "Write your first code",
+			"title": "First position: stow",
+			"type": "fill",
+			"file": "constants",
+			"marker": "positions",
+			"text": [
+				"Time to choose the places the carriage goes. We'll make three: **stow**, **low** and **high**. I wrote the line for the first one.",
+				"**Stow** means tucked away, so the robot is safe to drive around. For most elevators that's the bottom, which is `0.0`."
+			],
+			"action": "Type a height for stow or leave it at `0.0`, delete `// not set` at the end of the line, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kStowHeightInches",
+					"min": 0,
+					"max": 110,
+					"atMost": "kMaxHeightInches",
+					"what": "height"
+				},
+				{
+					"kind": "gone",
+					"file": "constants",
+					"pattern": "kStowHeightInches = .*// not set",
+					"message": "Once the line is right, delete `// not set` at the end of it."
+				}
+			],
+			"answer": {
+				"kStowHeightInches": "0.0",
+				"remove": "(?<=kStowHeightInches = [^;]{1,20};) // not set"
+			}
+		},
+		{
+			"id": "low-height",
+			"title": "Second position: low",
+			"type": "repeat",
+			"file": "constants",
+			"marker": "positions",
+			"line": "kStowHeightInches",
+			"text": [
+				"Now you write one. The highlighted line is the stow height you just set. Right **below** it, add a new line for **low**, a height for scoring low down.",
+				"You can copy the line from the **Code to write** box, or type it. Then change `0.0` to your low height. Every line like this ends with a semicolon `;`, the way a sentence ends with a period."
+			],
+			"action": "Add the `kLowHeightInches` line under the highlighted line, then press **Check and go on**.",
+			"show": "public static final double kLowHeightInches = 0.0;",
+			"hint": "Click at the end of the highlighted line, press Enter to make a new line, then type or paste. Use a different height from stow. Don't know the height yet? Use `20.0`.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kLowHeightInches",
+					"min": 0.5,
+					"max": 110,
+					"differs": "kStowHeightInches",
+					"atMost": "kMaxHeightInches",
+					"what": "height"
+				}
+			],
+			"answer": {
+				"insert": "public static final double kLowHeightInches = 20.0;",
+				"after": "kStowHeightInches = [^;]*;"
+			}
+		},
+		{
+			"id": "high-height",
+			"title": "Third position: high",
+			"type": "write",
+			"file": "constants",
+			"marker": "positions",
+			"line": "kLowHeightInches",
+			"text": [
+				"Your turn to try one without the code. Add one more line for **high**, a height for scoring up high. Name it `kHighHeightInches`.",
+				"Use the two lines above as examples. Only the name and the number are different."
+			],
+			"action": "Write the `kHighHeightInches` line under the highlighted line, then press **Check and go on**. Stuck? Click **Hint**.",
+			"show": "public static final double kHighHeightInches = 45.0;",
+			"hint": "Copy the whole `kLowHeightInches` line, paste it below, then change `Low` to `High` and pick a new height. It can't be higher than `kMaxHeightInches`.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kHighHeightInches",
+					"min": 0.5,
+					"max": 110,
+					"differs": "kLowHeightInches",
+					"atMost": "kMaxHeightInches",
+					"what": "height"
+				}
+			],
+			"answer": {
+				"insert": "public static final double kHighHeightInches = 45.0;",
+				"after": "kLowHeightInches = [^;]*;"
+			}
+		},
+		{
+			"id": "see-command",
+			"title": "A command: something the elevator can do",
+			"type": "read",
+			"file": "subsystem",
+			"marker": "commands",
+			"line": "stowCommand()",
+			"text": [
+				"We've jumped to `src/main/java/frc/robot/subsystems/{{package}}/{{Class}}.java`. The stow **function** is already written for you, and the highlighted line is where it begins. A function is a few lines of code with a name.",
+				"This one makes a **command**, which is something a button can run. Read it like this: \"`stowCommand` moves to the stow height.\" Everything between `{` and `}` belongs to it."
+			],
+			"action": "Find the `{` and the `}` of `stowCommand`, then press **Next**."
+		},
+		{
+			"id": "low-command",
+			"title": "Write the low command",
+			"type": "repeat",
+			"file": "subsystem",
+			"marker": "commands",
+			"line": "stowCommand()",
+			"text": [
+				"Now make one for low. Write the code from the **Code to write** box below the stow function's closing brace `}`. It goes before the very last `}` in the file, because that one closes the whole elevator."
+			],
+			"action": "Add `lowCommand` below the stow function, then press **Check and go on**.",
+			"show": "public Command lowCommand() {\n  return moveToCommand(kLowHeightInches);\n}",
+			"hint": "Click right after the `}` that closes `stowCommand`, press Enter twice, then type or paste. Capital letters matter: `Command` and `command` are different to Java.",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "subsystem",
+					"any": [
+						"public Command lowCommand() { return moveToCommand(kLowHeightInches); }"
+					],
+					"message": "I can't find `lowCommand` yet. Compare yours with the **Code to write** box, letter by letter. Check capitals, and that every `{` has a `}`."
+				}
+			],
+			"answer": {
+				"insert": "public Command lowCommand() {\n  return moveToCommand(kLowHeightInches);\n}",
+				"after": "moveToCommand\\(kStowHeightInches\\);\\s*\\}"
+			}
+		},
+		{
+			"id": "high-command",
+			"title": "Write the high command",
+			"type": "write",
+			"file": "subsystem",
+			"marker": "commands",
+			"line": "lowCommand()",
+			"text": [
+				"Write one more function, called `highCommand`, that moves the carriage to your high height, `kHighHeightInches`.",
+				"Use `stowCommand` and `lowCommand` as examples. It's the same three lines with two words changed."
+			],
+			"action": "Write `highCommand` below the low function, then press **Check and go on**. Stuck? Click **Hint**.",
+			"show": "public Command highCommand() {\n  return moveToCommand(kHighHeightInches);\n}",
+			"hint": "Copy all three lines of `lowCommand` and paste them below it. Change `lowCommand` to `highCommand`, and `kLowHeightInches` to `kHighHeightInches`.",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "subsystem",
+					"any": [
+						"public Command highCommand() { return moveToCommand(kHighHeightInches); }"
+					],
+					"message": "I can't find `highCommand` yet. It should look just like `lowCommand`, with two words changed. Check capitals, and that every `{` has a `}`."
+				}
+			],
+			"answer": {
+				"insert": "public Command highCommand() {\n  return moveToCommand(kHighHeightInches);\n}",
+				"after": "moveToCommand\\(kLowHeightInches\\);\\s*\\}"
+			}
+		},
+		{
+			"id": "apply-current-limit",
+			"section": "Protect the elevator",
+			"title": "Stop the motor from burning out",
+			"type": "uncomment",
+			"file": "real",
+			"marker": "apply-current-limit",
+			"line": "smartCurrentLimit",
+			"text": [
+				"If the elevator gets stuck, the motor pulls more and more electricity until it burns out, in just seconds. A **current limit** stops that. Current is how much electricity is flowing, measured in **amps**.",
+				"The line is ready, but the two slashes `//` at the start turn it into a comment, so the robot skips it. Deleting the slashes switches it on. That's called **uncommenting**."
+			],
+			"action": "Delete the `//` in front of `config.smartCurrentLimit`, then press **Check and go on**.",
+			"hint": "Delete only the two slashes and the space after them. Leave the rest of the line alone.",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "real",
+					"any": ["config.smartCurrentLimit(kCurrentLimitAmps);"],
+					"message": "That line is still a comment. Delete the `//` at its start, and make sure the rest of the line is still there."
+				}
+			],
+			"answer": {
+				"uncomment": "config.smartCurrentLimit(kCurrentLimitAmps);"
+			}
+		},
+		{
+			"id": "brake-mode",
+			"title": "Stop the elevator from dropping",
+			"type": "type",
+			"file": "real",
+			"marker": "brake-mode",
+			"text": [
+				"When the robot is disabled, gravity wants to drop the carriage. In **brake mode** the motor fights being turned, so the carriage sinks slowly instead of slamming down."
+			],
+			"action": "Write the code from the **Code to write** box on a new line under the highlighted comment, then press **Check and go on**.",
+			"show": "config.idleMode({{Spark}}Config.IdleMode.kBrake);",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "real",
+					"any": [
+						"config.idleMode({{Spark}}Config.IdleMode.kBrake);",
+						"config.idleMode(IdleMode.kBrake);"
+					],
+					"message": "Brake mode isn't set yet. Compare your line with the **Code to write** box. Check capital letters, and the `;` at the end."
+				}
+			],
+			"answer": {
+				"insert": "config.idleMode({{Spark}}Config.IdleMode.kBrake);",
+				"after": "// GUIDE: brake-mode"
+			}
+		},
+		{
+			"id": "soft-limits",
+			"title": "Stop it from going too low",
+			"type": "write",
+			"file": "real",
+			"marker": "soft-limits",
+			"line": "forwardSoftLimit",
+			"when": {
+				"bottom": "start"
+			},
+			"text": [
+				"The highlighted line makes the motor controller stop the elevator at the highest height. It's called a **soft limit**, because code stops the elevator instead of something hard.",
+				"Write the matching line for the bottom, which is height `0.0`. Up is called `forward` here, so down is called `reverse`."
+			],
+			"action": "Write the reverse limit under the highlighted line, then press **Check and go on**. Stuck? Click **Hint**.",
+			"show": "config.softLimit.reverseSoftLimit(0.0).reverseSoftLimitEnabled(true);",
+			"hint": "Copy the highlighted line and paste it below. Change `forward` to `reverse` both times, and `kMaxHeightInches` to `0.0`.",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "real",
+					"pattern": "\\.reverseSoftLimit\\(0(\\.0*)?\\)",
+					"message": "The lower limit isn't set yet. Your line needs `reverseSoftLimit(0.0)`."
+				},
+				{
+					"kind": "has",
+					"file": "real",
+					"any": [".reverseSoftLimitEnabled(true)"],
+					"message": "The lower limit has a height but isn't switched on. Add `.reverseSoftLimitEnabled(true)` before the `;`."
+				}
+			],
+			"answer": {
+				"insert": "config.softLimit.reverseSoftLimit(0.0).reverseSoftLimitEnabled(true);",
+				"after": "forwardSoftLimitEnabled\\(true\\);"
+			}
+		},
+		{
+			"id": "soft-limit-read",
+			"title": "The limit at the top",
+			"type": "read",
+			"file": "real",
+			"marker": "soft-limits",
+			"line": "forwardSoftLimit",
+			"when": {
+				"bottom": "switch"
+			},
+			"text": [
+				"The highlighted line makes the motor controller stop the elevator at the highest height. It's called a **soft limit**, because code stops the elevator instead of something hard. Up is called `forward` here.",
+				"The bottom gets a real switch instead. You'll turn that on next."
+			],
+			"action": "Nothing to change here. Press **Next**."
+		},
+		{
+			"id": "bottom-switch",
+			"title": "Stop at the bottom switch",
+			"type": "type",
+			"file": "real",
+			"marker": "bottom-switch",
+			"line": "reverseLimitSwitchType",
+			"when": {
+				"bottom": "switch"
+			},
+			"text": [
+				"This line tells the motor controller to stop pushing down the moment the switch is pressed. Down is called `reverse` here.",
+				"The switch is plugged right into the motor controller, so this works even if the rest of the code is busy."
+			],
+			"action": "Write the code from the **Code to write** box under the highlighted line, then press **Check and go on**.",
+			"show": "config.limitSwitch.reverseLimitSwitchTriggerBehavior(Behavior.kStopMovingMotor);",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "real",
+					"any": [
+						"config.limitSwitch.reverseLimitSwitchTriggerBehavior(Behavior.kStopMovingMotor);"
+					],
+					"message": "The switch doesn't stop the motor yet. Compare your line with the **Code to write** box. Check capital letters, and the `;` at the end."
+				}
+			],
+			"answer": {
+				"insert": "config.limitSwitch.reverseLimitSwitchTriggerBehavior(Behavior.kStopMovingMotor);",
+				"after": "reverseLimitSwitchType\\(Type\\.kNormallyOpen\\);"
+			}
+		},
+		{
+			"id": "import",
+			"section": "Connect it to the robot",
+			"title": "Tell the robot about the elevator",
+			"type": "type",
+			"file": "robot",
+			"find": "// SLOT: {{slot}} import",
+			"text": [
+				"We've jumped to `src/main/java/frc/robot/RobotContainer.java`. This is where all the parts of the robot come together.",
+				"Each part has its own places in this file, marked **SLOT**, so several people can add parts without getting in each other's way. The first place is for an **import**, which tells this file where to find your elevator."
+			],
+			"action": "Write the code from the **Code to write** box on a new line under the highlighted comment, then press **Check and go on**.",
+			"show": "import frc.robot.subsystems.{{package}}.{{Class}};",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "robot",
+					"any": ["import frc.robot.subsystems.{{package}}.{{Class}};"],
+					"message": "I can't find that import yet. Compare it with the **Code to write** box. Capital letters matter."
+				}
+			],
+			"answer": {
+				"insert": "import frc.robot.subsystems.{{package}}.{{Class}};",
+				"after": "// SLOT: {{slot}} import"
+			}
+		},
+		{
+			"id": "add-elevator",
+			"title": "Put the elevator on the robot",
+			"type": "type",
+			"file": "robot",
+			"find": "// SLOT: {{slot}} subsystem",
+			"text": [
+				"This line creates your elevator and gives it the name `{{name}}`. WPILib, the code library every FRC team uses, starts names like this with `m_`. It's short for **member**: something that belongs to this file."
+			],
+			"action": "Write the code from the **Code to write** box under the highlighted comment, then press **Check and go on**.",
+			"show": "private final {{Class}} {{name}} = new {{Class}}();",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "\\b{{Class}}\\s+{{name}}\\s*=\\s*new\\s+{{Class}}\\(\\)\\s*;",
+					"message": "The robot doesn't have `{{name}}` yet. Compare your line with the **Code to write** box."
+				}
+			],
+			"answer": {
+				"insert": "private final {{Class}} {{name}} = new {{Class}}();",
+				"after": "// SLOT: {{slot}} subsystem"
+			}
+		},
+		{
+			"id": "first-button",
+			"title": "A button for stow",
+			"type": "type",
+			"file": "robot",
+			"find": "// SLOT: {{slot}} buttons",
+			"text": [
+				"Now let's connect a button on the Xbox controller. Read this line from left to right: when {{person}}'s **{{label1}}** button (`{{button1}}`) is pressed, run the stow command."
+			],
+			"action": "Write the code from the **Code to write** box under the highlighted comment, then press **Check and go on**.",
+			"show": "{{controller}}.{{button1}}().onTrue({{name}}.stowCommand());",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "{{controller}}\\.{{button1}}\\(\\)\\.onTrue\\({{name}}\\.stowCommand\\(\\)\\)\\s*;",
+					"message": "The **{{label1}}** button doesn't run `stowCommand` yet. It should look like the stow line, with `{{button1}}` and `stowCommand`."
+				}
+			],
+			"answer": {
+				"insert": "{{controller}}.{{button1}}().onTrue({{name}}.stowCommand());",
+				"after": "// SLOT: {{slot}} buttons[^\\n]*"
+			}
+		},
+		{
+			"id": "second-button",
+			"title": "A button for low",
+			"type": "repeat",
+			"file": "robot",
+			"find": "{{name}}\\.stowCommand\\(\\)",
+			"text": [
+				"Add a line for low. It uses the **{{label2}}** button, which is `{{button2}}` in code."
+			],
+			"action": "Write the low line under the stow line, then press **Check and go on**.",
+			"show": "{{controller}}.{{button2}}().onTrue({{name}}.lowCommand());",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "{{controller}}\\.{{button2}}\\(\\)\\.onTrue\\({{name}}\\.lowCommand\\(\\)\\)\\s*;",
+					"message": "The **{{label2}}** button doesn't run `lowCommand` yet. It should look like the stow line, with `{{button2}}` and `lowCommand`."
+				}
+			],
+			"answer": {
+				"insert": "{{controller}}.{{button2}}().onTrue({{name}}.lowCommand());",
+				"after": "{{name}}\\.stowCommand\\(\\)\\);"
+			}
+		},
+		{
+			"id": "third-button",
+			"title": "A button for high",
+			"type": "write",
+			"file": "robot",
+			"find": "{{name}}\\.lowCommand\\(\\)",
+			"text": [
+				"One more, on your own: make the **{{label3}}** button, which is `{{button3}}` in code, run the high command."
+			],
+			"action": "Write the high line under the low line, then press **Check and go on**. Stuck? Click **Hint**.",
+			"show": "{{controller}}.{{button3}}().onTrue({{name}}.highCommand());",
+			"hint": "Copy the low line and paste it below. Change `{{button2}}` to `{{button3}}`, and `lowCommand` to `highCommand`.",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "{{controller}}\\.{{button3}}\\(\\)\\.onTrue\\({{name}}\\.highCommand\\(\\)\\)\\s*;",
+					"message": "The **{{label3}}** button doesn't run `highCommand` yet. It should look like the stow line, with `{{button3}}` and `highCommand`."
+				}
+			],
+			"answer": {
+				"insert": "{{controller}}.{{button3}}().onTrue({{name}}.highCommand());",
+				"after": "{{name}}\\.lowCommand\\(\\)\\);"
+			}
+		},
+		{
+			"id": "run",
+			"section": "See it move",
+			"title": "Start the pretend robot",
+			"type": "do",
+			"text": [
+				"Your code is ready to try! The **Driver Station** is the panel at the bottom of the screen. Press **Start** there.",
+				"Starting takes a while, because your code has to be turned into something the robot can run. That's called **building**. The **Console** tab shows how it's going. The first time can take a few minutes. Nothing works until it's done."
+			],
+			"action": "Press **Start**, wait until the **Robot Code** light turns green, then press **Check and go on**.",
+			"hint": "If the Console says `BUILD FAILED`, look for the first line with `error:`. It names a file and a line number. A missing `;` or `}` is the most common mistake.",
+			"checks": [
+				{
+					"kind": "running"
+				}
+			]
+		},
+		{
+			"id": "add-drawing-tab",
+			"title": "Open a place for the drawing",
+			"type": "do",
+			"text": [
+				"**AdvantageScope** is the panel on the right. It shows what the robot is doing. We'll use it to draw your elevator."
+			],
+			"action": "In AdvantageScope, press **+** at the top right and pick **Mechanism**.",
+			"done": "I have a Mechanism tab"
+		},
+		{
+			"id": "find-values",
+			"title": "Find your elevator's values",
+			"type": "do",
+			"text": [
+				"The robot sends out lots of values. Let's find the ones from your elevator."
+			],
+			"action": "In AdvantageScope's search box, type `Planned Height`, then click the result that ends in `{{Class}}/Planned Height`.",
+			"done": "I see a list with Drawing in it"
+		},
+		{
+			"id": "drawing",
+			"title": "Show the drawing",
+			"type": "do",
+			"text": [
+				"`Drawing` is a simple picture of your elevator: one orange line that stands up and grows. It's a stand-in until somebody makes a real 3D model."
+			],
+			"action": "Drag `Drawing` from the list on the left into the **Sources** box at the bottom.",
+			"hint": "Press the mouse button on the word `Drawing`, hold it down, move to the box, and let go.",
+			"done": "I can see an orange line"
+		},
+		{
+			"id": "graph-planned",
+			"title": "Graph the plan",
+			"type": "do",
+			"text": [
+				"A graph makes it much easier to see how well the elevator moves. `Planned Height` is where the carriage should be right now."
+			],
+			"action": "Click the **Line Graph** tab, then drag `Planned Height` from the list onto **Left Axis** at the bottom.",
+			"done": "Planned Height is under Left Axis"
+		},
+		{
+			"id": "graph-actual",
+			"title": "Graph what really happens",
+			"type": "do",
+			"text": [
+				"`Actual Height` is where the carriage really is. Both lines may sit on top of each other right now, so you might only see one. That's fine, because nothing is moving yet.",
+				"Our goal is to keep these two lines together while the elevator moves."
+			],
+			"action": "Drag `Actual Height` onto **Left Axis** too.",
+			"done": "Both names are under Left Axis"
+		},
+		{
+			"id": "tuning-words",
+			"section": "Tune it on the screen",
+			"title": "What tuning means",
+			"type": "read",
+			"file": "constants",
+			"marker": "gains",
+			"text": [
+				"Next we find four numbers that decide how hard the motor pushes. Finding them is called **tuning**. We'll do one at a time:",
+				"**kG** (G for gravity): just enough push to hold the carriage up.",
+				"**kV** (V for velocity, which means speed): the extra push needed to move at a certain speed.",
+				"**kP** (P for proportional): extra push when the carriage is in the wrong place. Further off means more push.",
+				"**kD** (D for derivative): calms the elevator down if it shakes."
+			],
+			"action": "Read what each number does, then press **Next**."
+		},
+		{
+			"id": "tuning-mode",
+			"title": "Make the values changeable",
+			"type": "do",
+			"text": [
+				"You can change some numbers while the robot runs, and see what happens right away. First, AdvantageScope has to be told you want to.",
+				"Scroll AdvantageScope's list up to the top, until you see its search box."
+			],
+			"action": "Click the **slider icon** beside the search box.",
+			"done": "The slider icon is purple"
+		},
+		{
+			"id": "find-tuning",
+			"title": "Find the four numbers",
+			"type": "do",
+			"text": [
+				"The numbers you can change are in a list of their own, called **Tuning**."
+			],
+			"action": "In AdvantageScope's search box, type `{{Class}}/kG`, then click the first result, `NT:/Tuning/{{Class}}/kG`.",
+			"hint": "No boxes? Scroll up and click the slider icon once more. If some of the four are hidden, scroll down a little.",
+			"done": "I see boxes beside kG, kV, kP and kD"
+		},
+		{
+			"id": "controls",
+			"title": "Turn your keyboard into a controller",
+			"type": "do",
+			"text": [
+				"You don't need a real Xbox controller. Your keyboard can stand in for one.",
+				"Robots usually have two people at the controls: a **driver**, and an **operator** who works the parts that lift and score. This elevator belongs to {{person}}."
+			],
+			"action": "Click the **gamepad icon** at the bottom left. Set **Use as** to **{{portName}}**, click **Keyboard**, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "controls"
+				}
+			]
+		},
+		{
+			"id": "enable",
+			"title": "Let the robot move",
+			"type": "do",
+			"text": [
+				"A robot never moves until someone **enables** it. That keeps people safe. **Teleop** is the mode where people control it."
+			],
+			"action": "In the Driver Station, pick **Teleop**, press **Enable**, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "enabled"
+				}
+			]
+		},
+		{
+			"id": "tune-g-try",
+			"title": "Find kG: hold against gravity",
+			"type": "do",
+			"text": [
+				"Click the **Mechanism** tab and watch the orange line. Right now nothing lifts the carriage, so it sits at the bottom.",
+				"Raise `kG` in steps: `0.2`, `0.4`, `0.6`, and so on. Press Enter after each number. Stop when the line starts to grow by itself. Then go back down by `0.05` at a time, until it stops growing."
+			],
+			"action": "Change `kG` in AdvantageScope until the line only just stops growing.",
+			"hint": "Too low: the carriage sinks or doesn't move. Too high: it keeps rising. Sinking very slowly is fine, because `kP` will fix that later. If nothing ever happens, check that the robot is still enabled.",
+			"done": "I found a number that holds it"
+		},
+		{
+			"id": "tune-g",
+			"title": "Save kG in your code",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gains",
+			"text": [
+				"AdvantageScope forgets your number when the robot restarts, so it has to go into the code. I've selected the old `kG` for you."
+			],
+			"action": "Type your `kG` number here, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kG",
+					"min": 0.01,
+					"max": 12
+				}
+			],
+			"answer": {
+				"kG": "1.1"
+			}
+		},
+		{
+			"id": "tune-v",
+			"title": "Work out kV: push for speed",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gains",
+			"text": [
+				"This one needs no guessing. With one volt of push, a {{motorName}} turns about {{turnsPerVolt}} times every second, and `kInchesPerMotorTurn` says how far the carriage moves for each of those turns.",
+				"Multiply them, and you get the speed that one volt gives. The push needed for each inch per second is 1 divided by that. Let the code do the math."
+			],
+			"action": "Type `1.0 / (kInchesPerMotorTurn * {{turnsPerVolt}})` in place of the old `kV` number, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kV",
+					"min": 0.0001,
+					"max": 10
+				}
+			],
+			"answer": {
+				"kV": "1.0 / (kInchesPerMotorTurn * {{turnsPerVolt}})"
+			}
+		},
+		{
+			"id": "restart",
+			"title": "Use the new code",
+			"type": "do",
+			"text": [
+				"The pretend robot is still running your old code. It only picks up changes when you restart it.",
+				"Starting takes a while, because your code has to be turned into something the robot can run. That's called **building**. The **Console** tab shows how it's going."
+			],
+			"action": "Press **Restart** in the Driver Station, wait until the **Robot Code** light is green again, then press **Check and go on**.",
+			"hint": "The light goes off while your code is building. Be patient: pressing buttons does nothing until it's green.",
+			"checks": [
+				{
+					"kind": "running"
+				}
+			]
+		},
+		{
+			"id": "enable-again",
+			"title": "Enable again",
+			"type": "do",
+			"text": [
+				"Restarting always disables the robot. You'll do this after every restart."
+			],
+			"action": "Pick **Teleop**, press **Enable**, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "enabled"
+				}
+			]
+		},
+		{
+			"id": "try-buttons",
+			"title": "Move the elevator",
+			"type": "do",
+			"text": [
+				"Click the **Line Graph** tab. Then click the **controller picture** at the bottom right, so that your keys go to the robot. It says **Keys active** when they do.",
+				"**{{key1}}** is {{label1}}: stow.   **{{key2}}** is {{label2}}: low.   **{{key3}}** is {{label3}}: high.",
+				"`Planned Height` should move to a new height each time. `Actual Height` should follow it, but not perfectly yet."
+			],
+			"action": "Press **{{key2}}**, **{{key3}}** and **{{key1}}**, one at a time, and watch the elevator.",
+			"hint": "Nothing moves? If it says **Focus lost**, click the controller picture again. Then check that the robot is enabled and the **Robot Code** light is green.",
+			"done": "The elevator moves when I press keys"
+		},
+		{
+			"id": "tune-p-try",
+			"title": "Find kP: fix what's left",
+			"type": "do",
+			"text": [
+				"`kP` pushes harder the further the carriage is from where it should be. Try these numbers in AdvantageScope, one at a time: `0.2`, `0.5`, `1.0`, `2.0`. To find the box again, search for `{{Class}}/kP` and click the first result.",
+				"After each new number, click the controller picture, press your keys to move the elevator, and look at the graph. Stop when `Actual Height` stays within about half an inch of `Planned Height` while the elevator moves. It doesn't have to be perfect."
+			],
+			"action": "Try each number for `kP` until the two lines stay within about half an inch.",
+			"hint": "Too low: the elevator lags behind, or stops short. Too high: it shakes. If it shakes, go back to the number before. If `Actual Height` can't keep up at all on a long move, your motor can't go that fast: lower `kMaxSpeedInchesPerSec` in the code and restart.",
+			"done": "The lines stay close together"
+		},
+		{
+			"id": "tune-p",
+			"title": "Save kP in your code",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gains",
+			"text": [
+				"Same as before: put the number you found in the code so it isn't forgotten."
+			],
+			"action": "Type your `kP` number here, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kP",
+					"min": 0.001,
+					"max": 50
+				}
+			],
+			"answer": {
+				"kP": "1.0"
+			}
+		},
+		{
+			"id": "tune-d-try",
+			"title": "Does it need kD?",
+			"type": "do",
+			"text": [
+				"`kD` works like the shock absorbers on a car. Look at the graph when the elevator stops. If `Actual Height` goes past the plan and wobbles, try `kD` at `0.01`, then `0.02`, then `0.04`, until it settles.",
+				"If the elevator already stops cleanly, leave `kD` at 0. Many elevators don't need it."
+			],
+			"action": "Move the elevator and watch how it stops. Change `kD` only if it wobbles.",
+			"hint": "Too much `kD` makes the elevator buzz or jitter.",
+			"done": "The elevator stops cleanly"
+		},
+		{
+			"id": "tune-d",
+			"title": "Save kD in your code",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gains",
+			"text": [
+				"If you changed `kD`, put your number in the code. If you left it at 0, there's nothing to type."
+			],
+			"action": "Type your `kD` number, or leave it at `0.0`, then press **Check and go on**.",
+			"optional": true,
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kD",
+					"min": 0,
+					"max": 5
+				}
+			],
+			"answer": {
+				"kD": "0.0"
+			}
+		},
+		{
+			"id": "restart-final",
+			"title": "One last restart",
+			"type": "do",
+			"text": [
+				"Let's make sure the numbers you saved work on their own, without AdvantageScope's help. While the slider icon is on, AdvantageScope's numbers win over the ones in your code."
+			],
+			"action": "Click the **slider icon** to turn it off. Press **Restart**, wait until the **Robot Code** light is green, then press **Check and go on**.",
+			"hint": "The **Console** tab shows `BUILD FAILED` if something's wrong with the code.",
+			"checks": [
+				{
+					"kind": "running"
+				}
+			]
+		},
+		{
+			"id": "check-moves",
+			"title": "Check your work",
+			"type": "do",
+			"text": [
+				"The elevator should reach all three heights, stop cleanly and stay there, with the two lines close together."
+			],
+			"action": "Enable the robot, click the controller picture, then press **{{key2}}**, **{{key3}}** and **{{key1}}** again.",
+			"done": "It reaches all three"
+		},
+		{
+			"id": "save",
+			"section": "On the real robot",
+			"title": "Save your work",
+			"type": "do",
+			"text": [
+				"Your elevator works on the screen! Saving puts your code on GitHub, a website that keeps every version of the team's code."
+			],
+			"action": "Press **Save** at the top of the page.",
+			"hint": "If it says your project isn't on GitHub, ask a mentor.",
+			"done": "It's saved"
+		},
+		{
+			"id": "robot-wait",
+			"title": "Is the elevator on a robot yet?",
+			"type": "do",
+			"text": [
+				"The rest of this guide needs the real elevator, wired up, and a mentor beside you.",
+				"If the elevator isn't ready, stop here. Close this guide with the **X**. When you come back, open **Switch project** and press **Continue** beside your guide. It remembers this step."
+			],
+			"action": "Wait here until the elevator is built and a mentor is with you.",
+			"done": "The elevator and a mentor are here"
+		},
+		{
+			"id": "robot-load",
+			"title": "Load the code onto the robot",
+			"type": "do",
+			"text": [
+				"This website can't talk to the robot. The **driving laptop** does that. On it, open the team's code in WPILib VS Code, switch to your branch, connect to the robot, and choose **Deploy Robot Code**. Deploying means copying your code onto the robot."
+			],
+			"action": "On the driving laptop, deploy your branch to the robot. Ask your mentor to show you the first time.",
+			"done": "The code is on the robot"
+		},
+		{
+			"id": "robot-safety",
+			"title": "Make it safe",
+			"type": "do",
+			"text": ["Everyone near the robot needs to know it's about to move."],
+			"action": "Do all four things in the yellow box before going on.",
+			"warning": "An elevator can crush fingers between its stages, and it can drop when the robot is disabled. 1: Put the robot on blocks, with clear space above it. 2: Everyone keeps hands and hair away from the stages. 3: Everyone wears safety glasses. 4: One person keeps a hand near Enter on the driving laptop, which disables the robot.",
+			"done": "All four are done"
+		},
+		{
+			"id": "robot-direction",
+			"title": "Is up really up?",
+			"type": "do",
+			"file": "real",
+			"marker": "inverted",
+			"text": [
+				"Keep the robot **disabled**. On the driving laptop, open AdvantageScope and connect it to the robot. Find `Actual Height`. Then lift the carriage a few inches by hand, holding it only by the carriage. Get help if it's heavy.",
+				"The number must go **up** when the carriage goes up."
+			],
+			"action": "Lift the carriage by hand and watch `Actual Height`.",
+			"hint": "If it goes down, change `inverted(false)` to `inverted(true)` in the highlighted place, and deploy again.",
+			"warning": "Don't enable until this is right. Otherwise the elevator will drive itself the wrong way, into a hard stop.",
+			"done": "Up is up"
+		},
+		{
+			"id": "robot-scale",
+			"title": "Is an inch an inch?",
+			"type": "do",
+			"file": "constants",
+			"marker": "moving-stages",
+			"line": "kMovingStages",
+			"text": [
+				"Still **disabled**, lower the carriage all the way and read `Actual Height`. Lift the carriage exactly 10 inches, measured with a tape measure, and read it again. It should have gone up by about 10."
+			],
+			"action": "Lift the carriage 10 inches and check that `Actual Height` goes up by about 10.",
+			"hint": "If it's off by 2 or 3 times, `kMovingStages` is wrong. If it's off by another amount, check `kGearRatio` and `kTravelPerTurnInches`. Fix the number, then deploy again.",
+			"warning": "Don't enable until this is right. The limit at the top only works if the heights are right.",
+			"done": "10 inches reads about 10"
+		},
+		{
+			"id": "switch-test",
+			"title": "Test the bottom switch",
+			"type": "do",
+			"file": "real",
+			"marker": "bottom-switch",
+			"line": "reverseLimitSwitchType",
+			"when": {
+				"bottom": "switch"
+			},
+			"text": [
+				"Still **disabled**. Find `At Bottom` in AdvantageScope. Lift the carriage off the switch: it must say `false`. Then press the switch with a finger: it must say `true`."
+			],
+			"action": "Press the switch by hand and watch `At Bottom`.",
+			"hint": "If it's the wrong way around, change `kNormallyOpen` to `kNormallyClosed` in the highlighted line, and deploy again. If it never changes, the switch isn't connected to the first motor controller's reverse limit.",
+			"warning": "Don't enable until both are right. Without the switch, the motor keeps pulling down after the carriage reaches the bottom.",
+			"done": "Pressed is true, and not pressed is false"
+		},
+		{
+			"id": "robot-slow",
+			"title": "Start slow",
+			"type": "do",
+			"file": "constants",
+			"marker": "speed",
+			"line": "kMaxSpeedInchesPerSec",
+			"text": ["The first real moves should be slow, so there's time to stop."],
+			"action": "Change `kMaxSpeedInchesPerSec` to `5.0`, then save and deploy again.",
+			"done": "It's set to 5"
+		},
+		{
+			"id": "robot-find-bottom",
+			"title": "Let it find the bottom",
+			"type": "do",
+			"file": "constants",
+			"marker": "find-bottom",
+			"line": "kFindBottomVolts",
+			"when": {
+				"bottom": "switch"
+			},
+			"text": [
+				"The first time you enable, the carriage lowers itself gently until it presses the switch. Start with the carriage about 3 inches up.",
+				"In AdvantageScope, `Found Bottom` changes to `true` when it gets there."
+			],
+			"action": "Enable the robot and watch the carriage go down to the switch.",
+			"hint": "If it's too slow or sticks, raise `kFindBottomVolts` by `0.25` at a time. If it drops fast, disable, and ask a mentor.",
+			"warning": "Be ready to disable. If the carriage moves up instead of down, stop at once.",
+			"done": "Found Bottom is true"
+		},
+		{
+			"id": "robot-start-bottom",
+			"title": "Start at the bottom",
+			"type": "do",
+			"when": {
+				"bottom": "start"
+			},
+			"text": [
+				"Switch the robot off. Push the carriage all the way down by hand, then switch the robot on again. Now height 0 is really the bottom.",
+				"You'll do this every time, before every match too."
+			],
+			"action": "Restart the robot with the carriage at the bottom, and check that `Actual Height` is 0.",
+			"done": "It reads 0 at the bottom"
+		},
+		{
+			"id": "robot-tune-g",
+			"title": "Tune kG on the robot",
+			"type": "do",
+			"file": "constants",
+			"marker": "gains",
+			"line": "double kG",
+			"text": [
+				"The screen numbers are only a starting point, because real elevators have friction. We'll tune again in the same order.",
+				"**kG** holds the carriage up against gravity. Set `kP` and `kD` to 0 first. Change `kG` by 0.05 at a time."
+			],
+			"action": "Find the `kG` that holds the carriage still when it's about halfway up.",
+			"hint": "Get the carriage halfway up by raising `kG` until it rises slowly, then lower `kG` to stop it. Sinks: raise `kG`. Rises: lower it. If it won't rise and `Motor Current` sits at the limit, ask a mentor about raising `kCurrentLimitAmps`.",
+			"done": "It holds still"
+		},
+		{
+			"id": "robot-tune-p",
+			"title": "Tune kP on the robot",
+			"type": "do",
+			"file": "constants",
+			"marker": "gains",
+			"line": "double kP",
+			"text": [
+				"**kP** pushes harder the further the carriage is from where it should be. Start at half of the number you found on the screen. Raise it by about half again each time, and press the stow, low and high buttons after each change."
+			],
+			"action": "Raise `kP` until the carriage gets within about half an inch of each height.",
+			"hint": "Stops short or lags: raise `kP`. Shakes or hums: go back to the number before.",
+			"done": "It gets to each height"
+		},
+		{
+			"id": "robot-tune-d",
+			"title": "Tune kD on the robot",
+			"type": "do",
+			"file": "constants",
+			"marker": "gains",
+			"line": "double kD",
+			"text": [
+				"**kD** calms the elevator when it overshoots, which means going past the target and coming back. Start at 0. Add 0.01 at a time."
+			],
+			"action": "Add `kD` only if the elevator overshoots or wobbles.",
+			"hint": "Buzzing or jitter means there's too much `kD`. Many elevators work best with 0.",
+			"done": "It stops cleanly"
+		},
+		{
+			"id": "robot-save",
+			"title": "Keep the robot's numbers",
+			"type": "do",
+			"file": "constants",
+			"marker": "gains",
+			"text": [
+				"Put the real robot's `kG`, `kP` and `kD` into the code here. The robot forgets them when it's switched off.",
+				"Then raise `kMaxSpeedInchesPerSec` in small steps, deploying and testing each time, until the elevator is as fast as you need."
+			],
+			"action": "Type the final numbers into the code, then press **Save**.",
+			"done": "The final numbers are saved"
+		},
+		{
+			"id": "finish",
+			"title": "You did it!",
+			"type": "read",
+			"text": [
+				"You described a real mechanism, wrote code for it, tested it and tuned it. That's what robot programmers do.",
+				"Finishing removes the `// GUIDE` notes from your code. Everything else stays."
+			],
+			"action": "Press **Finish**, then press **Save** at the top one last time."
+		}
+	]
+}
