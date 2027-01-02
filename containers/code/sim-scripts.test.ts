@@ -172,6 +172,51 @@ describe("sim container scripts", () => {
 		}
 	});
 
+	test("stop-sim leaves a run that starts while it's waiting alone", async () => {
+		const root = await mkdtemp(join(tmpdir(), "frc-sim-restart-"));
+		const home = join(root, "home");
+		const projectRoot = join(root, "project");
+		const robotJar = join(projectRoot, "build", "libs", "robot.jar");
+		const pidFile = join(home, "sim.pid");
+		await mkdir(home, { recursive: true });
+		const run = (script: string) =>
+			Bun.spawn(["setsid", "bash", "-c", script, robotJar], {
+				stdin: "ignore",
+				stdout: "ignore",
+				stderr: "ignore",
+			});
+		// The old robot takes a moment to shut down.
+		const old = run('trap "sleep 1; exit 0" TERM; while :; do sleep 0.1; done');
+		let next: ReturnType<typeof run> | undefined;
+		try {
+			await waitFor(() => processArgs(old.pid).includes(robotJar));
+			await writeFile(pidFile, String(old.pid));
+			const stop = Bun.spawn(["bash", join(import.meta.dir, "stop-sim.sh")], {
+				env: {
+					...Bun.env,
+					HOME: home,
+					SIM_PID_FILE: pidFile,
+					SIM_PROJECT_ROOT: projectRoot,
+				},
+				stdin: "ignore",
+				stdout: "pipe",
+				stderr: "ignore",
+			});
+			await new Promise((resolve) => setTimeout(resolve, 400));
+			next = run("while :; do sleep 0.1; done");
+			await writeFile(pidFile, String(next.pid));
+
+			expect(await new Response(stop.stdout).text()).toContain("sim stopped");
+			expect(await old.exited).toBe(0);
+			expect(processArgs(next.pid)).toContain(robotJar);
+			expect(await readFile(pidFile, "utf8")).toBe(String(next.pid));
+		} finally {
+			old.kill("SIGKILL");
+			next?.kill("SIGKILL");
+			await rm(root, { recursive: true, force: true });
+		}
+	}, 20_000);
+
 	async function createRunSimFixture(gradlewBody: string[]) {
 		const root = await mkdtemp(join(tmpdir(), "frc-run-sim-"));
 		const home = join(root, "home");

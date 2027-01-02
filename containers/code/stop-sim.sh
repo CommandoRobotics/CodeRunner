@@ -146,6 +146,25 @@ send_signal_to_pids() {
   done
 }
 
+still_running() {
+  local pid
+  for pid in "$@"; do
+    if is_running_process "$pid"; then
+      echo "$pid"
+    fi
+  done
+}
+
+# Restart can start the next run while this is still waiting. That run's pid
+# file and debug files aren't ours to remove.
+clear_own_sim_files() {
+  local pid
+  pid="$(cat "$pid_file" 2>/dev/null || true)"
+  if [[ -z "$pid" ]] || ! is_running_process "$pid"; then
+    clear_sim_files
+  fi
+}
+
 mapfile -t candidates < <(sim_candidate_pids | sort -nu)
 if [[ "${#candidates[@]}" -eq 0 ]]; then
   clear_sim_files
@@ -158,11 +177,13 @@ mapfile -t target_groups < <(target_groups_for "${candidates[@]}")
 send_signal_to_groups TERM "${target_groups[@]}"
 send_signal_to_pids TERM "${candidates[@]}"
 
+# Only wait for, and kill, what was running at the start. Looking again would
+# find the next run's Gradle and kill a build that takes longer than the wait.
 for _ in {1..40}; do
-  mapfile -t remaining < <(sim_candidate_pids | sort -nu)
+  mapfile -t remaining < <(still_running "${candidates[@]}")
   mapfile -t remaining_groups < <(groups_with_processes "${target_groups[@]}")
   if [[ "${#remaining[@]}" -eq 0 && "${#remaining_groups[@]}" -eq 0 ]]; then
-    clear_sim_files
+    clear_own_sim_files
     echo "sim stopped"
     exit 0
   fi
@@ -170,8 +191,8 @@ for _ in {1..40}; do
 done
 
 echo "sim did not stop after 10s; killing"
-mapfile -t remaining < <(sim_candidate_pids | sort -nu)
+mapfile -t remaining < <(still_running "${candidates[@]}")
 mapfile -t remaining_groups < <(groups_with_processes "${target_groups[@]}")
 send_signal_to_groups KILL "${remaining_groups[@]}"
 send_signal_to_pids KILL "${remaining[@]}"
-clear_sim_files
+clear_own_sim_files
