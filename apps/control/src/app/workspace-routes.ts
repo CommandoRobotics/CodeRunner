@@ -23,6 +23,7 @@ import type { Nt4AutoChooserBridge } from "../nt4-auto";
 import type { RunManager } from "../runs";
 import type { WorkspaceRuntimeProvider } from "../runtime";
 import type { AppStorage } from "../storage";
+import type { AiSigninTest } from "../team-ai/signin-test";
 import { type TeamSave, teamSaveResponse } from "../team-save";
 import { webAssetResponse, webShellResponse } from "./assets";
 import {
@@ -106,6 +107,7 @@ export type WorkspaceRouteContext = {
 	stopWorkspace: (workspaceId: WorkspaceId) => Promise<void>;
 	/** Null when Save isn't configured. */
 	teamSave: TeamSave | null;
+	aiSigninTest: AiSigninTest;
 };
 
 export async function handleWorkspaceRoute(
@@ -580,6 +582,8 @@ export async function handleWorkspaceRoute(
 		const action = suffix.slice("/api/save".length);
 		return teamSaveResponse(ctx.teamSave, storage, auth, request, action);
 	}
+
+	if (suffix === "/ai-test") return ctx.aiSigninTest.response(auth, request);
 
 	// --- Import endpoints ---
 	if (suffix === "/api/project/import" && request.method === "POST") {

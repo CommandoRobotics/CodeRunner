@@ -203,6 +203,22 @@ RUN cp -a /opt/frc-catalog/modules/robot-starter /workspace/template \
 
 USER root
 
+# ── GitHub Copilot CLI ────────────────────────────────────────────────
+# For the Ask AI trial (decision 105). Unmodified, with its license beside it.
+# Last of the big layers, so changing the version rebuilds nothing else.
+ARG COPILOT_VERSION=1.0.129
+RUN case "${TARGETARCH}" in \
+        amd64) ARCH=x64; SUM=d4b70314bcdf91c2118462b89f268f2da0128dbdbc4c7c2577e43564b2e28552f5a24d408d1934cbb051cef56f69e7d09ddd670d30326c0baaffafd71aac3c47 ;; \
+        *) ARCH=arm64; SUM=e649309e7116c339f3682e8173fef9f9af4ae8a417b366cf9a2df481ae1c762ca9f400229e5ba1ddec2740babb42ceb9535302f11a3c1d0139ebe2f00ccbe664 ;; \
+    esac \
+    && wget -q "https://registry.npmjs.org/@github/copilot-linux-${ARCH}/-/copilot-linux-${ARCH}-${COPILOT_VERSION}.tgz" -O /tmp/copilot.tgz \
+    && echo "${SUM}  /tmp/copilot.tgz" | sha512sum -c - \
+    && mkdir -p /opt/copilot \
+    && tar xzf /tmp/copilot.tgz --strip-components=1 -C /opt/copilot \
+    && ln -s /opt/copilot/copilot /usr/local/bin/copilot \
+    && rm /tmp/copilot.tgz \
+    && copilot --version
+
 # ── License notices ───────────────────────────────────────────────────
 # This image redistributes VSCodium reh-web, Temurin, WPILib, and the bundled
 # extensions; the BSD-3-Clause components require their notice to accompany

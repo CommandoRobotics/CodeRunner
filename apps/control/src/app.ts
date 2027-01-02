@@ -51,6 +51,7 @@ import { Nt4AutoChooserBridge } from "./nt4-auto";
 import { RunManager } from "./runs";
 import type { ServerUpdateDeps } from "./server-update";
 import { createStorage } from "./storage";
+import { AiSigninTest } from "./team-ai/signin-test";
 import { createTeamSave } from "./team-save";
 import { deleteUserAndWorkspace } from "./user-deletion";
 
@@ -295,6 +296,7 @@ export async function createApp(
 		upstreamFetch,
 		stopWorkspace,
 		teamSave: team?.teamSave ?? null,
+		aiSigninTest: new AiSigninTest(storage, runtimeProvider),
 	};
 
 	async function fetch(

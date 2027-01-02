@@ -23,6 +23,7 @@ endorse or are affiliated with CodeRunner.
 | [vscjava.\*](https://github.com/microsoft/vscode-java-pack) Java extensions | see Dockerfile | MIT | extensions bundled in the workspace image |
 | [vscode-spotless-gradle](https://github.com/badsyntax/vscode-spotless-gradle) | 1.2.1 | MIT | extension bundled in the workspace image |
 | [GitHub CLI](https://github.com/cli/cli) | apt `stable` | MIT | installed in the workspace image |
+| [GitHub Copilot CLI](https://github.com/github/copilot-cli) | 1.0.129 | GitHub Copilot CLI License (`/opt/copilot/LICENSE.md`) | unmodified binary in the workspace image |
 | [Docusaurus](https://github.com/facebook/docusaurus) | see `website/package.json` | MIT | documentation site only |
 
 Exact pinned versions live in [`containers/code/Dockerfile`](./containers/code/Dockerfile)

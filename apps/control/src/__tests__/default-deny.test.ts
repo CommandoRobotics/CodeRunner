@@ -46,6 +46,8 @@ const GATED_PATHS: Array<{
 	{ path: "/admin/users/anyuser", method: "DELETE", expect: "deny" },
 	{ path: "/admin/allowlist/reload", method: "POST", expect: "deny" },
 	{ path: "/u/alice/", expect: "deny" },
+	{ path: "/u/alice/ai-test", expect: "deny" },
+	{ path: "/u/alice/ai-test", method: "POST", expect: "deny" },
 	{ path: "/u/alice/api/session", expect: "deny" },
 	{ path: "/u/alice/api/sim/status", expect: "deny" },
 	{ path: "/u/alice/api/sim/run", method: "POST", expect: "deny" },
