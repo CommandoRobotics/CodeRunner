@@ -1001,11 +1001,22 @@
 			"title": "Make the values changeable",
 			"type": "do",
 			"text": [
-				"You can change these numbers while the robot runs, and see what happens right away."
+				"You can change some numbers while the robot runs, and see what happens right away. First, AdvantageScope has to be told you want to.",
+				"Scroll AdvantageScope's list up to the top, until you see its search box."
 			],
-			"action": "Click the **slider icon** beside AdvantageScope's search box. Number boxes appear beside the values in your arm's list.",
-			"hint": "Can't find the list? Search for `{{Class}}/kG` and click the result.",
-			"done": "I can see a box beside kG"
+			"action": "Click the **slider icon** beside the search box.",
+			"done": "The slider icon is purple"
+		},
+		{
+			"id": "find-tuning",
+			"title": "Find the four numbers",
+			"type": "do",
+			"text": [
+				"The numbers you can change are in a list of their own, called **Tuning**."
+			],
+			"action": "In AdvantageScope's search box, type `{{Class}}/kG`, then click the first result, `NT:/Tuning/{{Class}}/kG`.",
+			"done": "I see boxes beside kG, kV, kP and kD",
+			"hint": "No boxes? Scroll up and click the slider icon once more. If some of the four are hidden, scroll down a little."
 		},
 		{
 			"id": "controls",
@@ -1143,7 +1154,7 @@
 			"title": "Find kP: fix what's left",
 			"type": "do",
 			"text": [
-				"`kP` pushes harder the further the arm is from where it should be. Try these numbers in AdvantageScope, one at a time: `0.05`, `0.1`, `0.2`, `0.4`, `0.8`.",
+				"`kP` pushes harder the further the arm is from where it should be. Try these numbers in AdvantageScope, one at a time: `0.05`, `0.1`, `0.2`, `0.4`, `0.8`. To find the box again, search for `{{Class}}/kP` and click the first result.",
 				"After each new number, click the controller picture, press your keys to move the arm, and look at the graph. Stop when `Actual Angle` stays within about 2 degrees of `Planned Angle` while the arm moves. It doesn't have to be perfect."
 			],
 			"action": "Try each number for `kP` until the two lines stay within about 2 degrees.",

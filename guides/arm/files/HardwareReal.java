@@ -70,49 +70,33 @@ public class {{Class}}HardwareReal implements {{Class}}Hardware {
         secondConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
 //? end
   }
-//? encoder=absolute
 
   @Override
-  public void update() {
+  public void update({{Class}}Readings readings) {
+//? encoder=absolute
+    readings.rawEncoderDeg = m_motor.getAbsoluteEncoder().getPosition();
+    // Counts from -90 (straight down) around to 270, so the number never jumps mid-swing.
+    readings.angleDeg =
+        MathUtil.inputModulus(readings.rawEncoderDeg - kEncoderOffsetDeg, -90.0, 270.0);
+//? end
+//? encoder=none
+    readings.angleDeg = m_motor.getEncoder().getPosition();
+//? end
+    readings.speedDegPerSec = m_motor.getEncoder().getVelocity();
+    readings.currentAmps = m_motor.getOutputCurrent();
+//? encoder=absolute
+
     // The motor controller uses the motor's own encoder for its angle limits. Keep it matched to
     // the one on the pivot, but only while the arm isn't being driven.
     if (DriverStation.isDisabled()
-        && Math.abs(m_motor.getEncoder().getPosition() - getAngleDeg()) > 0.5) {
-      m_motor.getEncoder().setPosition(getAngleDeg());
+        && Math.abs(m_motor.getEncoder().getPosition() - readings.angleDeg) > 0.5) {
+      m_motor.getEncoder().setPosition(readings.angleDeg);
     }
-  }
 //? end
+  }
 
   @Override
   public void setVoltage(double volts) {
     m_motor.setVoltage(volts);
   }
-
-  @Override
-  public double getAngleDeg() {
-//? encoder=absolute
-    // Counts from -90 (straight down) around to 270, so the number never jumps mid-swing.
-    return MathUtil.inputModulus(getRawEncoderDeg() - kEncoderOffsetDeg, -90.0, 270.0);
-//? end
-//? encoder=none
-    return m_motor.getEncoder().getPosition();
-//? end
-  }
-
-  @Override
-  public double getSpeedDegPerSec() {
-    return m_motor.getEncoder().getVelocity();
-  }
-
-  @Override
-  public double getCurrentAmps() {
-    return m_motor.getOutputCurrent();
-  }
-//? encoder=absolute
-
-  @Override
-  public double getRawEncoderDeg() {
-    return m_motor.getAbsoluteEncoder().getPosition();
-  }
-//? end
 }
