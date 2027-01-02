@@ -1180,7 +1180,7 @@
 				"deploy": "arm"
 			},
 			"text": [
-				"One more, on your own: make the **{{stowLabel}}**, which is `{{stowButton}}` in code, run the stow command."
+				"One more, on your own. For the stow command, use the **{{stowLabel}}**, which is `{{stowButton}}` in code."
 			],
 			"action": "Write the stow line under the deploy line, then press **Check and go on**. Stuck? Click **Hint**.",
 			"show": "{{controller}}.{{stowButton}}.onTrue({{name}}.stowCommand());",
@@ -1391,7 +1391,8 @@
 				"deploy": "arm"
 			},
 			"text": [
-				"The intake starts folded up, and it needs a push to get moving. We'll find the best `kP` later. A small one is enough for now."
+				"The intake starts folded up, and it needs a push to get moving. We'll find the best `kP` later. A small one is enough for now.",
+				"If you can't see `kP`, scroll AdvantageScope's list down."
 			],
 			"action": "Type `0.05` in the box beside `kP`, then press Enter.",
 			"done": "kP is 0.05"
@@ -1405,7 +1406,7 @@
 			},
 			"text": [
 				"Click the **Mechanism** tab, so you can see the drawing. Then click the **controller picture** at the bottom right, so that your keys go to the robot. It says **Keys active** when they do.",
-				"**{{deployKey}}** is {{deployLabel}}: deploy. The intake drops harder than it should, because nothing holds it up against gravity yet. We'll fix that next."
+				"**{{deployKey}}** stands for the {{deployLabel}}, which runs deploy. The intake drops harder than it should, because nothing holds it up against gravity yet. We'll fix that next."
 			],
 			"action": "Press **{{deployKey}}** once, and watch the intake swing down.",
 			"hint": "Nothing moves? If it says **Focus lost**, click the controller picture again. Then check that the robot is enabled and the **Robot Code** light is green. If it still stays up, change `kP` to `0.1`.",
@@ -1653,7 +1654,9 @@
 			"when": {
 				"deploy": "arm"
 			},
-			"text": ["Last one. **{{stowKey}}** is {{stowLabel}}: stow."],
+			"text": [
+				"Last one. **{{stowKey}}** stands for the {{stowLabel}}, which runs stow."
+			],
 			"action": "Press **{{stowKey}}** once, and watch the intake fold up.",
 			"done": "It's folded up"
 		},
