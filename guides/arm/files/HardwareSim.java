@@ -25,28 +25,16 @@ public class {{Class}}HardwareSim implements {{Class}}Hardware {
   private double m_volts = 0.0;
 
   @Override
-  public void update() {
+  public void update({{Class}}Readings readings) {
     m_sim.setInputVoltage(m_volts);
     m_sim.update(0.02);
+    readings.angleDeg = Units.radiansToDegrees(m_sim.getAngleRads());
+    readings.speedDegPerSec = Units.radiansToDegrees(m_sim.getVelocityRadPerSec());
+    readings.currentAmps = m_sim.getCurrentDrawAmps();
   }
 
   @Override
   public void setVoltage(double volts) {
     m_volts = MathUtil.clamp(volts, -12.0, 12.0);
-  }
-
-  @Override
-  public double getAngleDeg() {
-    return Units.radiansToDegrees(m_sim.getAngleRads());
-  }
-
-  @Override
-  public double getSpeedDegPerSec() {
-    return Units.radiansToDegrees(m_sim.getVelocityRadPerSec());
-  }
-
-  @Override
-  public double getCurrentAmps() {
-    return m_sim.getCurrentDrawAmps();
   }
 }

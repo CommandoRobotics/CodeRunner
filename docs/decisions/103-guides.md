@@ -60,7 +60,7 @@ workspace. Guides add to it.
   number is right for the real robot.
 - New guides need a server update.
 - The arm guide is for REV motor controllers and WPILib 2026 command-based
-  projects with REVLib. Hardware code is in one file, `...HardwareReal.java`, so
+  projects with REVLib and AdvantageKit. Hardware code is in one file, `...HardwareReal.java`, so
   that one changes for 2027.
 
 ## Adding a guide

@@ -491,8 +491,11 @@ function blockedReason(files: ProjectFiles): string | null {
 	if (!files.get(ROBOT)?.includes("// SLOT: ")) {
 		return "Guides need a project made from the team's 2026 starting project. Its RobotContainer has SLOT lines that say where each part goes.";
 	}
-	if (![...files.keys()].some((path) => path.startsWith("vendordeps/REVLib"))) {
-		return "Guides need the REVLib library, which this project doesn't have.";
+	for (const library of ["REVLib", "AdvantageKit"]) {
+		const file = `vendordeps/${library}`;
+		if (![...files.keys()].some((path) => path.startsWith(file))) {
+			return `Guides need the ${library} library, which this project doesn't have. Ask a mentor for the newest starting project.`;
+		}
 	}
 	return null;
 }

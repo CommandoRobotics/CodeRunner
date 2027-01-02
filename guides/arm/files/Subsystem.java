@@ -8,22 +8,34 @@ import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.smartdashboard.Mechanism2d;
-import edu.wpi.first.wpilibj.smartdashboard.MechanismLigament2d;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj.util.Color;
 import edu.wpi.first.wpilibj.util.Color8Bit;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.util.RobotParts;
+import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.mechanism.LoggedMechanism2d;
+import org.littletonrobotics.junction.mechanism.LoggedMechanismLigament2d;
+import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
 /** The {{title}}. It swings to an angle and holds still there. */
 public class {{Class}} extends SubsystemBase {
   // The real motor on the robot, or the pretend one in the simulator.
   private final {{Class}}Hardware m_hardware =
-      RobotParts.useRealHardware("{{Class}}", kInstalled)
-          ? new {{Class}}HardwareReal()
-          : new {{Class}}HardwareSim();
+      switch (RobotParts.chooseHardware("{{Class}}", kInstalled)) {
+        case REAL -> new {{Class}}HardwareReal();
+        case SIM -> new {{Class}}HardwareSim();
+        case REPLAY -> new {{Class}}Hardware() {};
+      };
+
+  // The newest readings from the arm's sensors.
+  private final {{Class}}ReadingsAutoLogged m_readings = new {{Class}}ReadingsAutoLogged();
+
+  // Numbers that can be changed from AdvantageScope while the robot runs.
+  private final LoggedNetworkNumber m_tunedG = new LoggedNetworkNumber("/Tuning/{{Class}}/kG", kG);
+  private final LoggedNetworkNumber m_tunedV = new LoggedNetworkNumber("/Tuning/{{Class}}/kV", kV);
+  private final LoggedNetworkNumber m_tunedP = new LoggedNetworkNumber("/Tuning/{{Class}}/kP", kP);
+  private final LoggedNetworkNumber m_tunedD = new LoggedNetworkNumber("/Tuning/{{Class}}/kD", kD);
 
   // Works out the volts that gravity and speed need.
   private final ArmFeedforward m_feedforward = new ArmFeedforward(0.0, kG, kV);
@@ -39,31 +51,24 @@ public class {{Class}} extends SubsystemBase {
   private double m_targetDeg;
 
   // The stand-in drawing of the arm: a line that swings.
-  private final Mechanism2d m_drawing = new Mechanism2d(2.0, 2.0);
-  private final MechanismLigament2d m_drawnArm =
+  private final LoggedMechanism2d m_drawing = new LoggedMechanism2d(2.0, 2.0);
+  private final LoggedMechanismLigament2d m_drawnArm =
       m_drawing
           .getRoot("{{Class}} Pivot", 1.0, 0.6)
           .append(
-              new MechanismLigament2d(
+              new LoggedMechanismLigament2d(
                   "{{Class}}",
                   Units.inchesToMeters(kArmLengthInches),
                   0.0,
                   8.0,
                   new Color8Bit(Color.kOrange)));
 
-  public {{Class}}() {
-    SmartDashboard.putData("{{Class}}/Drawing", m_drawing);
-    SmartDashboard.putNumber("{{Class}}/kG", kG);
-    SmartDashboard.putNumber("{{Class}}/kV", kV);
-    SmartDashboard.putNumber("{{Class}}/kP", kP);
-    SmartDashboard.putNumber("{{Class}}/kD", kD);
-  }
-
   /** Runs 50 times a second for as long as the robot is on. */
   @Override
   public void periodic() {
-    m_hardware.update();
-    double angleDeg = m_hardware.getAngleDeg();
+    m_hardware.update(m_readings);
+    Logger.processInputs("{{Class}}", m_readings);
+    double angleDeg = m_readings.angleDeg;
     useTuningNumbers();
 
     if (DriverStation.isDisabled()) {
@@ -79,30 +84,27 @@ public class {{Class}} extends SubsystemBase {
     }
 
     m_drawnArm.setAngle(angleDeg);
-    SmartDashboard.putNumber("{{Class}}/Target Angle", m_targetDeg);
-    SmartDashboard.putNumber("{{Class}}/Planned Angle", m_controller.getSetpoint().position);
-    SmartDashboard.putNumber("{{Class}}/Actual Angle", angleDeg);
-    SmartDashboard.putNumber("{{Class}}/Motor Current", m_hardware.getCurrentAmps());
+    Logger.recordOutput("{{Class}}/Drawing", m_drawing);
+    Logger.recordOutput("{{Class}}/Target Angle", m_targetDeg);
+    Logger.recordOutput("{{Class}}/Planned Angle", m_controller.getSetpoint().position);
+    Logger.recordOutput("{{Class}}/Actual Angle", angleDeg);
+    Logger.recordOutput("{{Class}}/Motor Current", m_readings.currentAmps);
 //? encoder=absolute
-    SmartDashboard.putNumber("{{Class}}/Raw Encoder", m_hardware.getRawEncoderDeg());
+    Logger.recordOutput("{{Class}}/Raw Encoder", m_readings.rawEncoderDeg);
 //? end
   }
 
-  /** Lets the tuning numbers be changed from AdvantageScope while the robot runs. */
+  /** Uses the numbers from AdvantageScope. They're never allowed below 0. */
   private void useTuningNumbers() {
-    m_feedforward.setKg(tuningNumber("{{Class}}/kG", kG));
-    m_feedforward.setKv(tuningNumber("{{Class}}/kV", kV));
-    m_controller.setP(tuningNumber("{{Class}}/kP", kP));
-    m_controller.setD(tuningNumber("{{Class}}/kD", kD));
-  }
-
-  private double tuningNumber(String name, double normal) {
-    return Math.max(SmartDashboard.getNumber(name, normal), 0.0);
+    m_feedforward.setKg(Math.max(m_tunedG.get(), 0.0));
+    m_feedforward.setKv(Math.max(m_tunedV.get(), 0.0));
+    m_controller.setP(Math.max(m_tunedP.get(), 0.0));
+    m_controller.setD(Math.max(m_tunedD.get(), 0.0));
   }
 
   /** Is the arm close to where it was last told to go? */
   public boolean isAtTarget() {
-    return Math.abs(m_hardware.getAngleDeg() - m_targetDeg) < 2.0;
+    return Math.abs(m_readings.angleDeg - m_targetDeg) < 2.0;
   }
 
   /** Makes a command that swings the arm to an angle. It finishes when the arm gets there. */

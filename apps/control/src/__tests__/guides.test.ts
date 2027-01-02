@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type { GuideResponse, GuidesStatus } from "@frc-coderunner/contracts";
 import type { ControlAppOptions } from "../app";
@@ -7,6 +7,7 @@ import { runCheck } from "../guides/checks";
 import { choose, loadGuides } from "../guides/definition";
 import { constantExpression, evaluate, stripComments } from "../guides/java";
 import { className, fill, guideVars } from "../guides/names";
+import { GuideWorkspace, NEWEST } from "../guides/workspace";
 import { cookieFrom, login } from "./helpers";
 import { type Harness, withTeam } from "./team-harness";
 
@@ -67,6 +68,7 @@ async function withGuides(
 			};
 			await write(ROBOT, options.robot ?? ROBOT_CODE);
 			await write("vendordeps/REVLib.json", "{}");
+			await write("vendordeps/AdvantageKit.json", "{}");
 			await fn({
 				...h,
 				post,
@@ -288,6 +290,8 @@ describe("guides", () => {
 			for (const name of ["5 arm", "../x", "a", "é", "$()"]) {
 				expect((await h.post("/start", { ...start, name })).status).toBe(400);
 			}
+			await rm(join(h.project, "vendordeps/AdvantageKit.json"));
+			expect((await h.guides()).blocked).toContain("AdvantageKit");
 			await rm(join(h.project, "vendordeps"), { recursive: true });
 			expect((await h.guides()).blocked).toContain("REVLib");
 			expect((await h.post("/start", start)).status).toBe(409);
@@ -424,6 +428,25 @@ describe("checks", () => {
 		expect(robot("controls", {})).toBeNull();
 		expect(robot("controls", { controllerPort: null })).toContain("Keyboard");
 		expect(robot("controls", { controllerPort: 0 })).toContain("Operator");
+	});
+
+	test("a file that every build writes doesn't count as a code change", async () => {
+		await withGuides(async (h) => {
+			const workspace = new GuideWorkspace(h.provider);
+			const newest = async () =>
+				Number((await workspace.read("ws" as never)).get(NEWEST));
+			const before = await newest();
+			const later = new Date(Date.now() + 60_000);
+			const touch = async (file: string) => {
+				const path = `src/main/java/frc/robot/${file}.java`;
+				await h.write(path, "");
+				await utimes(join(h.project, path), later, later);
+			};
+			await touch("BuildConstants");
+			expect(await newest()).toBe(before);
+			await touch("Arm");
+			expect(await newest()).toBeGreaterThan(before);
+		});
 	});
 
 	test("templates keep only the chosen lines", () => {
