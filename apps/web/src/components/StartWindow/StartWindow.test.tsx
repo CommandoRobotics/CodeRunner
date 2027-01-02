@@ -75,6 +75,7 @@ const arm = {
 	description: "Swings.",
 	example: "Coral-Arm",
 	needs: [],
+	blocked: null,
 	options: [],
 };
 const guidesReady: Extract<GuidesStatus, { state: "ready" }> = {

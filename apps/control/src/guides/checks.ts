@@ -66,6 +66,8 @@ export function runCheck(check: GuideCheck, ctx: CheckContext): string | null {
 				: null;
 		case "canId":
 			return checkCanId(check.name, path, source, ctx.files);
+		case "digitalPort":
+			return checkDigitalPort(check.name, path, source, ctx.files);
 		case "number":
 			return checkNumber(check, source);
 	}
@@ -105,15 +107,15 @@ function checkNumber(
 	}
 	const atLeast = other(check.atLeast);
 	if (atLeast !== null && value < atLeast) {
-		return `\`${name}\` is ${round(value)}, which is below the lowest angle allowed, ${round(atLeast)}.`;
+		return `\`${name}\` is ${round(value)}, which is below the lowest ${check.what} allowed, ${round(atLeast)}.`;
 	}
 	const atMost = other(check.atMost);
 	if (atMost !== null && value > atMost) {
-		return `\`${name}\` is ${round(value)}, which is above the highest angle allowed, ${round(atMost)}.`;
+		return `\`${name}\` is ${round(value)}, which is above the highest ${check.what} allowed, ${round(atMost)}.`;
 	}
 	const differs = other(check.differs);
 	if (differs !== null && value === differs) {
-		return `\`${name}\` is the same as \`${check.differs}\`. Give it its own angle.`;
+		return `\`${name}\` is the same as \`${check.differs}\`. Give it its own ${check.what}.`;
 	}
 	return null;
 }
@@ -174,4 +176,50 @@ function sparkIds(source: string): Set<number> {
 		}
 	}
 	return ids;
+}
+
+/** Guides name these constants `...DigitalPort`. */
+const PORT_CONSTANT = /\b(\w*DigitalPort)\s*=\s*(\d+)\s*;/giu;
+
+function checkDigitalPort(
+	name: string,
+	path: string,
+	source: string,
+	files: ReadonlyMap<string, string>,
+): string | null {
+	const result = read(source, name);
+	if (!result?.ok || !Number.isInteger(result.value)) {
+		return `\`${name}\` needs to be a whole number.`;
+	}
+	const port = result.value;
+	if (port < 0 || port > 9) {
+		return "The digital input ports on the robot controller go from 0 to 9.";
+	}
+	for (const [other, text] of files) {
+		if (digitalPorts(text, other === path ? name : null).has(port)) {
+			return `\`${other.split("/").at(-1)}\` already uses digital input ${port}. Only one sensor can be plugged into each port.`;
+		}
+	}
+	return null;
+}
+
+/** Ports a file uses, besides the constant being checked. */
+function digitalPorts(source: string, except: string | null): Set<number> {
+	const code = stripComments(source);
+	const ports = new Set<number>();
+	for (const [, port] of code.matchAll(
+		/\bnew\s+(?:DigitalInput|DigitalOutput|DutyCycleEncoder)\(\s*(\d+)\s*[,)]/gu,
+	)) {
+		ports.add(Number(port));
+	}
+	// An encoder wired straight to the robot controller takes two.
+	for (const [, first, second] of code.matchAll(
+		/\bnew\s+Encoder\(\s*(\d+)\s*,\s*(\d+)\s*[,)]/gu,
+	)) {
+		ports.add(Number(first)).add(Number(second));
+	}
+	for (const [, name, port] of code.matchAll(PORT_CONSTANT)) {
+		if (name !== except) ports.add(Number(port));
+	}
+	return ports;
 }

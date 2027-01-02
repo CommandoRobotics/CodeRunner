@@ -14,10 +14,18 @@ const checkSchema = z.discriminatedUnion("kind", [
 		atLeast: z.string().optional(),
 		atMost: z.string().optional(),
 		differs: z.string().optional(),
+		/** What the number is, for the messages about the four above. */
+		what: z.enum(["angle", "height", "number"]).default("angle"),
 	}),
 	/** A SPARK CAN ID that no other SPARK in the project uses. */
 	z.strictObject({
 		kind: z.literal("canId"),
+		file: z.string(),
+		name: z.string(),
+	}),
+	/** A digital input port that no other sensor in the project uses. */
+	z.strictObject({
+		kind: z.literal("digitalPort"),
 		file: z.string(),
 		name: z.string(),
 	}),
@@ -89,6 +97,11 @@ export const guideFileSchema = z.strictObject({
 	example: z.string(),
 	/** What to have ready, listed on the setup form. */
 	needs: z.array(z.string()).default([]),
+	/**
+	 * Libraries besides REVLib and AdvantageKit, by how their file in
+	 * `vendordeps/` starts.
+	 */
+	libraries: z.array(z.string()).default([]),
 	/** Questions on the setup form. Every choice may fill in words. */
 	options: z
 		.array(
@@ -96,6 +109,8 @@ export const guideFileSchema = z.strictObject({
 				id: z.string().regex(/^[a-z][a-z0-9]*$/u),
 				label: z.string(),
 				help: z.string().optional(),
+				/** Only asked after these answers to earlier questions. */
+				when: z.record(z.string(), z.string()).optional(),
 				choices: z
 					.array(
 						z.strictObject({

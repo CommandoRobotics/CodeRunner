@@ -37,11 +37,13 @@ const ready: Extract<GuidesStatus, { state: "ready" }> = {
 			description: "Swings.",
 			example: "Coral-Arm",
 			needs: ["The gear ratio"],
+			blocked: null,
 			options: [
 				{
 					id: "motor",
 					label: "Which motor?",
 					help: "Look for a label.",
+					when: {},
 					choices: [
 						{ id: "neo", label: "NEO", note: null },
 						{ id: "neo550", label: "NEO 550", note: "Overheats quickly." },
@@ -127,6 +129,61 @@ test("starts a guide with a name and shows its first step", async () => {
 	]);
 	expect(onOpened).toHaveBeenCalled();
 	expect(screen.getByText(/work\/Ada\/arm/)).toBeTruthy();
+});
+
+test("asks a question only when an earlier answer makes it matter", async () => {
+	const calls = serve(
+		{
+			...ready,
+			guides: ready.guides.map((guide) => ({
+				...guide,
+				options: [
+					{
+						id: "deploy",
+						label: "How does it move?",
+						help: null,
+						when: {},
+						choices: [
+							{ id: "fixed", label: "Fixed", note: null },
+							{ id: "arm", label: "An arm", note: null },
+						],
+					},
+					...guide.options.map((each) => ({
+						...each,
+						when: { deploy: "arm" },
+					})),
+				],
+			})),
+		},
+		{ "/start": reply({}) },
+	);
+	render(<Page />);
+	await userEvent.click(await screen.findByRole("button", { name: /Swings/ }));
+	await userEvent.type(screen.getByLabelText(/be called/), "intake");
+	expect(screen.queryByLabelText("Which motor?")).toBeNull();
+	const how = screen.getByLabelText("How does it move?");
+	await userEvent.selectOptions(how, "An arm");
+	await userEvent.selectOptions(screen.getByLabelText("Which motor?"), "NEO");
+	await userEvent.selectOptions(how, "Fixed");
+	expect(screen.queryByLabelText("Which motor?")).toBeNull();
+	await userEvent.click(screen.getByRole("button", { name: "Start guide" }));
+	await screen.findByRole("heading", { name: "Third position" });
+	expect(calls[0]?.[1]).toMatchObject({ options: { deploy: "fixed" } });
+	expect(JSON.stringify(calls)).not.toContain("neo");
+});
+
+test("says why one guide can't be started here", async () => {
+	serve({
+		...ready,
+		guides: ready.guides.map((guide) => ({
+			...guide,
+			blocked: "This guide needs the photonlib library.",
+		})),
+	});
+	render(<Page />);
+	await userEvent.click(await screen.findByRole("button", { name: /Swings/ }));
+	expect(screen.getByText(/needs the photonlib/)).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Start guide" })).toBeNull();
 });
 
 test("a write step keeps the code behind Show me", async () => {

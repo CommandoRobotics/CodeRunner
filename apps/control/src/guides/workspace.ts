@@ -6,7 +6,7 @@ import { GuideError } from "./errors";
 export const NEWEST = "#newest";
 
 /**
- * Prints each Java file, guide state file, and the libraries a guide needs. Every
+ * Prints each Java file, guide state file, and library file. Every
  * build writes BuildConstants.java, so its time says nothing about the student's code.
  */
 const READ_SCRIPT = `
@@ -14,7 +14,7 @@ cd "$1" 2>/dev/null || exit 0
 emit() { printf '%s\\t' "$1"; base64 -w0 < "$1"; printf '\\n'; }
 { find src/main/java -name '*.java' -type f -size -512k 2>/dev/null | sort | head -n 500
   find .guides -maxdepth 1 -name '*.json' -type f -size -16k 2>/dev/null | sort
-  for f in vendordeps/REVLib*.json vendordeps/AdvantageKit*.json; do [ -f "$f" ] && printf '%s\\n' "$f"; done
+  find vendordeps -maxdepth 1 -name '*.json' -type f -size -64k 2>/dev/null | sort
 } | while IFS= read -r f; do emit "$f"; done
 printf '${NEWEST}\\t'
 find src/main build.gradle vendordeps -type f ! -name BuildConstants.java -printf '%T@\\n' 2>/dev/null | sort -n | tail -n 1 | base64 -w0

@@ -1,3 +1,4 @@
+import { askedOptions } from "@frc-coderunner/contracts";
 import { Compass } from "lucide-react";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { optionStyle } from "@/components/StartWindow/options";
@@ -67,12 +68,16 @@ export function GuideList({
 			);
 			return;
 		}
-		const unanswered = guide.options.find(({ id }) => !options[id]);
+		const asked = askedOptions(guide.options, options);
+		const unanswered = asked.find(({ id }) => !options[id]);
 		if (unanswered) {
 			setError(`Choose an answer for "${unanswered.label}".`);
 			return;
 		}
-		void finish(guides.start(guide.id, name.trim(), options));
+		const answers = Object.fromEntries(
+			asked.map(({ id }) => [id, options[id] ?? ""]),
+		);
+		void finish(guides.start(guide.id, name.trim(), answers));
 	}
 
 	return (
@@ -143,7 +148,10 @@ export function GuideList({
 					))}
 				</div>
 			)}
-			{guide && !status.blocked && (
+			{guide?.blocked && !status.blocked && (
+				<p className="mt-3 text-[12.5px]">{guide.blocked}</p>
+			)}
+			{guide && !guide.blocked && !status.blocked && (
 				<form onSubmit={submit} className="mt-3">
 					<label htmlFor={nameId} className="text-[12.5px] font-medium">
 						What should it be called?
@@ -173,7 +181,7 @@ export function GuideList({
 								? "That name won't work. Start with a letter, and leave out other symbols."
 								: null}
 					</p>
-					{guide.options.map((option) => {
+					{askedOptions(guide.options, options).map((option) => {
 						const picked = option.choices.find(
 							({ id }) => id === options[option.id],
 						);

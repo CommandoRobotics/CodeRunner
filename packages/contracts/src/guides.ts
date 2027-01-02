@@ -55,11 +55,15 @@ export const guidesStatusSchema = z.discriminatedUnion("state", [
 				description: z.string(),
 				example: z.string(),
 				needs: z.array(z.string()),
+				/** Why this one can't be started in the open project, or null. */
+				blocked: z.string().nullable(),
 				options: z.array(
 					z.object({
 						id: z.string(),
 						label: z.string(),
 						help: z.string().nullable(),
+						/** Only asked after these answers to earlier questions. */
+						when: z.record(z.string(), z.string()),
 						choices: z.array(
 							z.object({
 								id: z.string(),
@@ -87,6 +91,21 @@ export const guidesStatusSchema = z.discriminatedUnion("state", [
 	}),
 ]);
 export type GuidesStatus = z.infer<typeof guidesStatusSchema>;
+
+/** The questions that matter, given the answers so far. */
+export function askedOptions<
+	T extends { id: string; when?: Record<string, string> | undefined },
+>(options: readonly T[], answers: Readonly<Record<string, string>>): T[] {
+	const asked: T[] = [];
+	for (const option of options) {
+		const applies = Object.entries(option.when ?? {}).every(
+			([id, choice]) =>
+				answers[id] === choice && asked.some((each) => each.id === id),
+		);
+		if (applies) asked.push(option);
+	}
+	return asked;
+}
 
 export const guideStartRequestSchema = z.object({
 	guide: z.string().max(40),

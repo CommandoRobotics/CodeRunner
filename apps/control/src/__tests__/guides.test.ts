@@ -1,18 +1,26 @@
 import { describe, expect, test } from "bun:test";
 import { mkdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import type { GuideResponse, GuidesStatus } from "@frc-coderunner/contracts";
+import {
+	askedOptions,
+	type GuideResponse,
+	type GuidesStatus,
+} from "@frc-coderunner/contracts";
 import type { ControlAppOptions } from "../app";
 import { runCheck } from "../guides/checks";
 import { choose, loadGuides } from "../guides/definition";
 import { constantExpression, evaluate, stripComments } from "../guides/java";
 import { className, fill, guideVars } from "../guides/names";
+import { missingLibrary } from "../guides/service";
 import { GuideWorkspace, NEWEST } from "../guides/workspace";
 import { cookieFrom, login } from "./helpers";
 import { type Harness, withTeam } from "./team-harness";
 
 const ROBOT = "src/main/java/frc/robot/RobotContainer.java";
-const slots = ["arm", "minor-arm"];
+const guides = loadGuides(resolve(import.meta.dir, "../../../../guides"));
+const slots = [
+	...new Set(guides.flatMap((guide) => guide.slots.map(({ id }) => id))),
+];
 /** The parts of the team's starting project that guides look at. */
 const ROBOT_CODE = `package frc.robot;
 
@@ -30,7 +38,6 @@ ${slots.map((slot) => `    // SLOT: ${slot} buttons (some of them)`).join("\n\n"
   }
 }
 `;
-const guides = loadGuides(resolve(import.meta.dir, "../../../../guides"));
 
 type GuideHarness = Harness & {
 	guides(): Promise<Extract<GuidesStatus, { state: "ready" }>>;
@@ -133,13 +140,28 @@ export function solve(
 for (const guide of guides) {
 	// Enough walks to try every choice once, each time mixed differently.
 	const walks = Math.max(1, ...guide.options.map((o) => o.choices.length));
+	// Following every step is slow, so only until every kind of step is seen.
+	const unseen = new Set(
+		guide.steps.map((step) => JSON.stringify(step.when ?? {})),
+	);
 	for (let walk = 0; walk < walks; walk += 1) {
-		const picked = Object.fromEntries(
+		const all = Object.fromEntries(
 			guide.options.map(({ id, choices }, index) => [
 				id,
 				choices[(walk + (walk >> 1) * index) % choices.length]?.id ?? "",
 			]),
 		);
+		const asked = askedOptions(guide.options, all);
+		const picked = Object.fromEntries(
+			asked.map(({ id }) => [id, all[id] ?? ""]),
+		);
+		let follow = false;
+		for (const when of unseen) {
+			const shown = Object.entries(JSON.parse(when)).every(
+				([id, choice]) => picked[id] === choice,
+			);
+			if (shown) follow = unseen.delete(when);
+		}
 		const label = Object.values(picked).join(", ");
 		test(`the ${guide.title} guide works by following it (${label})`, async () => {
 			await withGuides(async (h) => {
@@ -149,7 +171,7 @@ for (const guide of guides) {
 					options: picked,
 				});
 				const cls = className(guide.example) ?? "";
-				const chosen = guide.options.map(
+				const chosen = asked.map(
 					({ id, choices }) =>
 						choices.find((choice) => choice.id === picked[id])?.words ?? {},
 				);
@@ -166,8 +188,7 @@ for (const guide of guides) {
 				for (const key of Object.keys(guide.files)) {
 					expect(await h.text(pathOf(key))).not.toMatch(/\{\{|\/\/\?/u);
 				}
-				// Following every step is slow, and two walks see every kind of step.
-				if (walk > 1 && !Bun.env.GUIDE_TEST_OUTPUT) return;
+				if (!follow && !Bun.env.GUIDE_TEST_OUTPUT) return;
 				const key = active?.key;
 				while (active && active.index < active.total - 1) {
 					const { id } = active.step;
@@ -460,7 +481,15 @@ describe("checks", () => {
 
 	const number = (source: string, extra = {}) =>
 		runCheck(
-			{ kind: "number", file: "f", name: "kX", min: 1, max: 100, ...extra },
+			{
+				kind: "number",
+				file: "f",
+				name: "kX",
+				min: 1,
+				max: 100,
+				what: "height",
+				...extra,
+			},
 			{ files: new Map([["f", source]]), pathOf: (f) => f, sim },
 		);
 	const canId = (mine: string, other: string) =>
@@ -498,6 +527,9 @@ describe("checks", () => {
 		expect(
 			number("double kX = 5; double kLow = 9;", { above: "kLow" }),
 		).toContain("higher");
+		expect(
+			number("double kX = 5; double kLow = 9;", { atLeast: "kLow" }),
+		).toContain("lowest height");
 	});
 
 	test("spots a CAN ID another SPARK uses, but not a sensor's", () => {
@@ -512,6 +544,55 @@ describe("checks", () => {
 		expect(canId("31", "// new SparkMax(31, x)")).toBeNull();
 		expect(canId("0", "")).toContain("still 0");
 		expect(canId("63", "")).toContain("1 to 62");
+	});
+
+	test("spots a digital port another sensor uses", () => {
+		const port = (mine: string, other = "", rest = "") =>
+			runCheck(
+				{ kind: "digitalPort", file: "a/Me.java", name: "kBeamDigitalPort" },
+				{
+					files: new Map([
+						["a/Me.java", `int kBeamDigitalPort = ${mine}; ${rest}`],
+						["a/Other.java", other],
+					]),
+					pathOf: (f) => f,
+					sim,
+				},
+			);
+		expect(port("0")).toBeNull();
+		expect(port("10")).toContain("0 to 9");
+		expect(port("x")).toContain("whole number");
+		expect(port("3", "new DigitalInput(3);")).toContain("Other.java");
+		expect(port("3", "// new DigitalInput(3);")).toBeNull();
+		expect(port("3", "int kSwitchDigitalPort = 3;")).toContain("Other.java");
+		expect(port("0", "new Encoder(4, 0);")).toContain("Other.java");
+		expect(port("3", "int kMotorCanId = 3;")).toBeNull();
+		expect(port("3", "", "int kBackDigitalPort = 3;")).toContain("Me.java");
+	});
+
+	test("names a library the project doesn't have", () => {
+		const files = new Map([["vendordeps/Phoenix6-26.1.0.json", "{}"]]);
+		expect(missingLibrary(files, [])).toBeNull();
+		expect(missingLibrary(files, ["Phoenix6"])).toBeNull();
+		expect(missingLibrary(files, ["Phoenix6", "photonlib"])).toContain(
+			"photonlib",
+		);
+	});
+
+	test("asks only the questions that matter", () => {
+		const ask = (answers: Record<string, string>) =>
+			askedOptions(
+				[
+					{ id: "deploy" },
+					{ id: "motor", when: { deploy: "arm" } },
+					{ id: "gear", when: { motor: "neo" } },
+				],
+				answers,
+			).map(({ id }) => id);
+		expect(ask({})).toEqual(["deploy"]);
+		expect(ask({ deploy: "arm" })).toEqual(["deploy", "motor"]);
+		// An answer left over from before the first one changed.
+		expect(ask({ deploy: "fixed", motor: "neo" })).toEqual(["deploy"]);
 	});
 
 	test("comments don't count, and strings aren't comments", () => {

@@ -22,7 +22,11 @@ workspace. Guides add to it.
   `{{words}}`). Nothing in the app names a particular guide.
 - A guide can ask questions first (`options`, such as which motor). Each answer
   fills in `{{words}}`, picks `//? motor=neo` … `//? end` blocks in the
-  templates, and decides which steps show (`when`).
+  templates, and decides which steps show (`when`). A question can have a `when`
+  too, so it's only asked after certain answers.
+- `libraries` names any library a guide needs besides REVLib and AdvantageKit, by
+  how its file in `vendordeps/` starts. Without it that guide can't be started,
+  and the form says why.
 - Guides need a project whose `RobotContainer.java` has `// SLOT: <id> import`,
   `subsystem`, and `buttons` comments. Each guide lists the slots it can use,
   with that slot's controller and buttons. A second arm takes the next free one.
@@ -42,7 +46,8 @@ workspace. Guides add to it.
   files and the check runs again, up to twice, because the editor saves a second
   or more after typing.
 - Checks are plain code: numbers worked out the way Java does (`150 / 7` is 21),
-  CAN IDs compared with other SPARKs in the project, code compared without
+  CAN IDs compared with other SPARKs in the project, digital input ports compared
+  with other sensors (constants named `...DigitalPort`), code compared without
   spacing or comments, and whether the simulation is running the latest code, is
   enabled, and has a controller on the right port.
 - Every step ends in `action`: one bold sentence that says what to do.

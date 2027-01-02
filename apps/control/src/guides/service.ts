@@ -1,5 +1,6 @@
 import {
 	type ActiveGuide,
+	askedOptions,
 	type GuideResponse,
 	type GuidesStatus,
 	guideStateSchema,
@@ -62,19 +63,26 @@ export class Guides {
 			return { state: "hidden" };
 		}
 		const { id } = auth.workspace;
+		const reachable =
+			!this.deps.isImporting(id) && (await workspace.isRunning(id));
+		const files: ProjectFiles = reachable
+			? await workspace.read(id)
+			: new Map();
 		const ready: Extract<GuidesStatus, { state: "ready" }> = {
 			state: "ready",
 			guides: guides.map(
-				({ id, title, description, example, needs, options }) => ({
+				({ id, title, description, example, needs, options, libraries }) => ({
 					id,
 					title,
 					description,
 					example,
 					needs,
+					blocked: missingLibrary(files, libraries),
 					options: options.map((option) => ({
 						id: option.id,
 						label: option.label,
 						help: option.help ?? null,
+						when: option.when ?? {},
 						choices: option.choices.map(({ id, label, note }) => ({
 							id,
 							label,
@@ -87,10 +95,9 @@ export class Guides {
 			started: [],
 			active: null,
 		};
-		if (this.deps.isImporting(id) || !(await workspace.isRunning(id))) {
+		if (!reachable) {
 			return { ...ready, blocked: "Your workspace is starting." };
 		}
-		const files = await workspace.read(id);
 		const started = this.started(files);
 		const open = started.find(({ state }) => state.open);
 		return {
@@ -140,7 +147,8 @@ export class Guides {
 				);
 			}
 			const files = await this.deps.workspace.read(id);
-			const blocked = blockedReason(files);
+			const blocked =
+				blockedReason(files) ?? missingLibrary(files, guide.libraries);
 			if (blocked) throw new GuideError(blocked);
 			const vars = guideVars(name, cls, {
 				...chosenWords(guide, choices),
@@ -427,7 +435,7 @@ function chosenWords(
 	choices: Record<string, string>,
 ): Record<string, string> {
 	const words: Record<string, string> = {};
-	for (const option of guide.options) {
+	for (const option of askedOptions(guide.options, choices)) {
 		const picked = option.choices.find(({ id }) => id === choices[option.id]);
 		if (!picked) {
 			throw new GuideError(`Choose an answer for "${option.label}".`, 400);
@@ -466,7 +474,9 @@ export function jumpTarget(
 	const check = step.checks[0];
 	if (
 		(step.type === "fill" || step.type === "tune") &&
-		(check?.kind === "number" || check?.kind === "canId")
+		(check?.kind === "number" ||
+			check?.kind === "canId" ||
+			check?.kind === "digitalPort")
 	) {
 		const pattern = new RegExp(`\\b${check.name}\\s*=\\s*([^;]*);`, "u");
 		for (const [line, text] of source.split("\n").entries()) {
@@ -507,13 +517,24 @@ function blockedReason(files: ProjectFiles): string | null {
 	if (!files.get(ROBOT)?.includes("// SLOT: ")) {
 		return "Guides need a project made from the team's 2026 starting project. Its RobotContainer has SLOT lines that say where each part goes.";
 	}
-	for (const library of ["REVLib", "AdvantageKit"]) {
-		const file = `vendordeps/${library}`;
-		if (![...files.keys()].some((path) => path.startsWith(file))) {
-			return `Guides need the ${library} library, which this project doesn't have. Ask a mentor for the newest starting project.`;
-		}
-	}
-	return null;
+	return missingLibrary(files, ["REVLib", "AdvantageKit"], "Guides need");
+}
+
+/** The first library the project lacks, as a sentence. */
+export function missingLibrary(
+	files: ProjectFiles,
+	libraries: string[],
+	who = "This guide needs",
+): string | null {
+	const missing = libraries.find((library) => {
+		const file = `vendordeps/${library}`.toLowerCase();
+		return ![...files.keys()].some((path) =>
+			path.toLowerCase().startsWith(file),
+		);
+	});
+	return missing === undefined
+		? null
+		: `${who} the ${missing} library, which this project doesn't have. Ask a mentor for the newest starting project.`;
 }
 
 function stepsFor(guide: GuideDefinition, vars: GuideVars): StepDefinition[] {
@@ -521,13 +542,14 @@ function stepsFor(guide: GuideDefinition, vars: GuideVars): StepDefinition[] {
 	return guide.steps
 		.map((step) => {
 			section = step.section ?? section;
-			return { ...fillStep(step, vars), section };
+			return { ...step, section };
 		})
 		.filter((step) =>
 			Object.entries(step.when ?? {}).every(
 				([option, choice]) => vars[option] === choice,
 			),
-		);
+		)
+		.map((step) => fillStep(step, vars));
 }
 
 /** Fills the `{{words}}` in every piece of text in a step. */
