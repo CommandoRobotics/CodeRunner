@@ -34,14 +34,14 @@ function runningRuntime(workspaceId: WorkspaceId) {
 	} as never;
 }
 
-describe("S5 — parseGitHubUrl rejects traversal / subdir / branch forms", () => {
-	test("tree/branch/subdir URLs are rejected entirely", () => {
-		expect(() =>
-			parseGitHubUrl("https://github.com/o/r/tree/main/sub"),
-		).toThrow(ImportError);
-		expect(() =>
-			parseGitHubUrl("https://github.com/o/r/tree/main/../escape"),
-		).toThrow(ImportError);
+describe("S5 — parseGitHubUrl rejects traversal and options in a branch", () => {
+	// A branch is only ever git's --branch argument, never a path.
+	test("a branch can't climb folders or be read as an option", () => {
+		for (const branch of ["main/../escape", "..", "-c", "--upload-pack=x"]) {
+			expect(() =>
+				parseGitHubUrl(`https://github.com/o/r/tree/${branch}`),
+			).toThrow(ImportError);
+		}
 	});
 
 	test("extra path segments rejected (no deep paths)", () => {

@@ -38,6 +38,9 @@ interface ControlsPanelProps {
 	channelHalsimDisconnected: boolean;
 	onSelectControllerMode: () => void;
 	onSelectKeyboardMode: () => void;
+	/** Driver Station slot the input stands in for. */
+	port: 0 | 1;
+	onPortChange?: ((port: 0 | 1) => void) | undefined;
 	onSelect: (info: GamepadInfo) => void;
 	onRelease: () => void;
 }
@@ -86,6 +89,8 @@ export function ControlsPanel({
 	channelHalsimDisconnected,
 	onSelectControllerMode,
 	onSelectKeyboardMode,
+	port,
+	onPortChange,
 	onSelect,
 	onRelease,
 }: ControlsPanelProps) {
@@ -151,6 +156,19 @@ export function ControlsPanel({
 	return (
 		<div className="flex h-full min-h-0 flex-1 flex-row gap-2.5 overflow-hidden border-r border-border p-3">
 			<div className="flex min-h-0 w-1/2 flex-col gap-2 overflow-hidden">
+				<label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+					Use as
+					<select
+						value={port}
+						onChange={(event) =>
+							onPortChange?.(event.target.value === "1" ? 1 : 0)
+						}
+						className="rounded-md border border-border bg-zinc-800 px-2 py-1 text-xs text-white focus:border-orange-400/60 focus:outline-none"
+					>
+						<option value={0}>Driver (controller 0)</option>
+						<option value={1}>Operator (controller 1)</option>
+					</select>
+				</label>
 				{/* biome-ignore lint/a11y/noStaticElementInteractions: wraps a radio input that provides keyboard a11y */}
 				{/* biome-ignore lint/a11y/useKeyWithClickEvents: wraps a radio input that provides keyboard a11y */}
 				<div
@@ -305,7 +323,7 @@ function KeyboardMappingDialog() {
 				<DialogHeader>
 					<DialogTitle>Keyboard Mapping</DialogTitle>
 					<DialogDescription>
-						Standard Xbox keyboard source for joystick port 0.
+						Each key presses a button on a pretend Xbox controller.
 					</DialogDescription>
 				</DialogHeader>
 				<div className="grid gap-3 sm:grid-cols-2">

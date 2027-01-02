@@ -180,6 +180,7 @@ RUN bun install --frozen-lockfile --production
 COPY apps/control/ apps/control/
 COPY scripts/ scripts/
 COPY catalog/ catalog/
+COPY guides/ guides/
 COPY --from=web-build /repo/apps/web/dist apps/web/dist
 COPY --from=ascope-dist / dist/advantagescope
 COPY --from=pathplanner-dist /build/dist/pathplanner dist/pathplanner

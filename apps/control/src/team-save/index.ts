@@ -52,6 +52,7 @@ export function createTeamSave(options: {
 			...overrides,
 		}),
 		config.teamSave,
+		config.teamRepo,
 	);
 	const seconds = config.teamAutosaveSeconds;
 	const timer =

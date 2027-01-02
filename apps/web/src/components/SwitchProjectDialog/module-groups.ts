@@ -23,6 +23,22 @@ export function countCatalogModules(entries: LessonCatalogEntry[]): number {
 	return total;
 }
 
+/** The module with this id, anywhere in a tree. */
+export function findCatalogModule(
+	entries: LessonCatalogEntry[],
+	moduleId: string | null,
+): LessonModule | null {
+	for (const entry of entries) {
+		const found = isLessonFolder(entry)
+			? findCatalogModule(entry.modules, moduleId)
+			: entry.id === moduleId
+				? entry
+				: null;
+		if (found) return found;
+	}
+	return null;
+}
+
 /** Whether a tree contains the given module id. */
 export function catalogContainsModule(
 	entries: LessonCatalogEntry[],

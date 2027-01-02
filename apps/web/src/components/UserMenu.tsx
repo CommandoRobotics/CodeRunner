@@ -1,5 +1,6 @@
 import { ChevronDown, LogOut, ShieldUser } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
+import { forgetStartWindow } from "@/components/StartWindow";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -72,6 +73,7 @@ function Avatar({
 }
 
 async function signOut() {
+	forgetStartWindow();
 	await authClient.signOut();
 	window.location.assign("/login");
 }

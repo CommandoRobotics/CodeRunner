@@ -88,12 +88,12 @@ describe("parseGitHubUrl — properties", () => {
 		);
 	});
 
-	test("P3 rejects tree/branch/subdir and extra-segment forms", () => {
+	test("P3 rejects extra-segment forms", () => {
 		fc.assert(
 			fc.property(
 				fc.constantFrom(
-					"https://github.com/o/r/tree/main/sub",
-					"https://github.com/o/r/tree/main",
+					"https://github.com/o/r/tree",
+					"https://github.com/o/r/blob/main/a",
 					"https://github.com/o/r/a/b",
 					"https://github.com/o/r/pulls",
 				),

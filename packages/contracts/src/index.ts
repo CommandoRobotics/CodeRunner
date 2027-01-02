@@ -300,6 +300,8 @@ export const gamepadClientMessageSchema = z.discriminatedUnion("type", [
 		type: z.literal("select"),
 		id: z.string().min(1).max(256),
 		label: z.string().min(1).max(256),
+		/** Driver Station slot: 0 is usually the driver, 1 the operator. */
+		port: z.union([z.literal(0), z.literal(1)]).optional(),
 	}),
 	z.object({
 		type: z.literal("state"),
@@ -979,4 +981,6 @@ export type ServerUpdateRefDetails = z.infer<
 	typeof serverUpdateRefDetailsSchema
 >;
 
+export * from "./guide-definition";
+export * from "./guides";
 export * from "./team-save";

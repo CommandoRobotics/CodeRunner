@@ -34,6 +34,7 @@ import { LocalDockerRuntimeProvider } from "./containers";
 import { defaultDockerRunner } from "./containers/docker-client";
 import { GamepadSessions } from "./gamepad";
 import { pruneIdleGradleCaches } from "./gradle-cache-prune";
+import { createGuides } from "./guides";
 import { HalSimBridge } from "./halsim";
 import { IdleManager } from "./idle";
 import { ImportManager } from "./imports";
@@ -136,6 +137,7 @@ export async function createApp(
 		upstreamFetch: configuredUpstreamFetch,
 		serverUpdateFetch,
 		teamSaveOverrides,
+		guideSaveTries,
 		runCommandFactory,
 		halsimWebSocketFactory,
 		nt4AutoWebSocketFactory,
@@ -187,6 +189,24 @@ export async function createApp(
 		isImporting: (workspaceId) => imports.isImporting(workspaceId),
 		overrides: teamSaveOverrides,
 	});
+	const guides = createGuides({
+		storage,
+		runtimeProvider,
+		isImporting: (workspaceId) => imports.isImporting(workspaceId),
+		simState: (workspaceId) => {
+			const { driverStation } = halsim.getSnapshot(workspaceId);
+			return {
+				running: runs.getWorkspaceSnapshot(workspaceId).status === "running",
+				startedAt: runs.startedAt(workspaceId),
+				enabled: driverStation.enabled && driverStation.mode === "teleop",
+				controllerPort: gamepad.getStatus(workspaceId).port,
+			};
+		},
+		teamSave: team?.teamSave ?? null,
+		saveTries: guideSaveTries,
+		showTries: guideSaveTries,
+	});
+	team?.teamSave.readGuidesWith((files) => guides.inProgress(files));
 	const catalogSource = createCatalogSource(storage.config);
 	const idle = new IdleManager({
 		storage,
@@ -304,6 +324,7 @@ export async function createApp(
 		upstreamFetch,
 		stopWorkspace,
 		teamSave: team?.teamSave ?? null,
+		guides,
 	};
 
 	async function fetch(

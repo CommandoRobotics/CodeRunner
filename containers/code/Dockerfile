@@ -151,7 +151,7 @@ ARG GRADLE_VERSION=3.18.0
 ARG JAVA_DEPS_VERSION=0.27.7
 ARG JAVA_PACK_VERSION=0.31.2
 ARG SPOTLESS_GRADLE_VERSION
-ARG CODERUNNER_DEBUG_VERSION=0.1.2
+ARG CODERUNNER_DEBUG_VERSION=0.1.4
 
 # Download pinned Open VSX and GitHub Release artifacts. Spotless is copied
 # from the pinned-source builder above.

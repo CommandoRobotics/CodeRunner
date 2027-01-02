@@ -9,13 +9,13 @@ const log = getLogger("gamepad");
 
 export type GamepadStatus = {
 	status: "unknown" | "connected" | "disconnected";
-	port: 0 | null;
+	port: GamepadPort | null;
 	label: string | null;
 	lastInputAt: string | null;
 };
 
-// v1 always binds to WPILib joystick port 0.
-const DEFAULT_PORT = 0 as const;
+/** 0 is usually the driver, 1 the operator. */
+export type GamepadPort = 0 | 1;
 
 export type GamepadLease = { halsimUrl: string } | { halsimPort: number };
 
@@ -27,7 +27,7 @@ export type GamepadMessageOutcome = "ok" | "no-lease" | "halsim-unavailable";
 
 type SessionState = {
 	workspaceId: WorkspaceId;
-	selected: { id: string; label: string } | null;
+	selected: { id: string; label: string; port: GamepadPort } | null;
 	lastSeq: number;
 	lastInputAt: string | null;
 };
@@ -49,7 +49,7 @@ export class GamepadSessions {
 		}
 		return {
 			status: "connected",
-			port: DEFAULT_PORT,
+			port: session.selected.port,
 			label: session.selected.label,
 			lastInputAt: session.lastInputAt,
 		};
@@ -68,19 +68,28 @@ export class GamepadSessions {
 				id: message.id,
 				label: message.label,
 			});
-			session.selected = { id: message.id, label: message.label };
+			const left = session.selected?.port;
+			const port = message.port ?? 0;
+			session.selected = {
+				id: message.id,
+				label: message.label,
+				port,
+			};
 			session.lastSeq = -1;
-			return "ok";
+			// Let go of whatever was held on the other slot.
+			return left !== undefined && left !== port
+				? this.safetyRelease(workspaceId, left, resolveLease)
+				: "ok";
 		}
 
 		if (message.type === "release") {
 			log.info("gamepad release", { workspaceId });
-			const hadSelection = session.selected !== null;
+			const port = session.selected?.port;
 			session.selected = null;
 			session.lastSeq = -1;
 			session.lastInputAt = null;
-			if (!hadSelection) return "ok";
-			return this.safetyRelease(workspaceId, resolveLease);
+			if (port === undefined) return "ok";
+			return this.safetyRelease(workspaceId, port, resolveLease);
 		}
 
 		if (!session.selected) {
@@ -104,7 +113,7 @@ export class GamepadSessions {
 			this.halsim.applyJoystickState(
 				workspaceId,
 				halsimTarget(lease),
-				DEFAULT_PORT,
+				session.selected.port,
 				message.state,
 			);
 			session.lastInputAt = new Date().toISOString();
@@ -130,10 +139,10 @@ export class GamepadSessions {
 	): GamepadMessageOutcome {
 		const session = this.sessions.get(workspaceId);
 		if (!session) return "ok";
-		const hadSelection = session.selected !== null;
+		const port = session.selected?.port;
 		this.sessions.delete(workspaceId);
-		if (!hadSelection) return "ok";
-		return this.safetyRelease(workspaceId, resolveLease);
+		if (port === undefined) return "ok";
+		return this.safetyRelease(workspaceId, port, resolveLease);
 	}
 
 	reset(workspaceId: WorkspaceId): void {
@@ -162,16 +171,13 @@ export class GamepadSessions {
 
 	private safetyRelease(
 		workspaceId: WorkspaceId,
+		port: GamepadPort,
 		resolveLease: GamepadLeaseResolver,
 	): GamepadMessageOutcome {
 		const lease = resolveLease(workspaceId);
 		if (!lease) return "no-lease";
 		try {
-			this.halsim.releaseJoystick(
-				workspaceId,
-				halsimTarget(lease),
-				DEFAULT_PORT,
-			);
+			this.halsim.releaseJoystick(workspaceId, halsimTarget(lease), port);
 			return "ok";
 		} catch (error) {
 			if (error instanceof HalSimBridgeUnavailableError) {

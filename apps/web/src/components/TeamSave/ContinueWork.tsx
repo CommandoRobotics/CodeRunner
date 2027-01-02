@@ -1,4 +1,4 @@
-import { FolderClock } from "lucide-react";
+import { optionStyle } from "@/components/StartWindow/options";
 import { Button } from "@/components/ui/button";
 import type { TeamProject } from "@/lib/contracts";
 import { clock } from "./api";
@@ -18,7 +18,7 @@ export function projectTimes({ savedAt, autosave }: TeamProject): string {
 		.join(" · ");
 }
 
-/** "Continue your work" in the Switch project dialog. */
+/** Every piece of unfinished work, in the start window. */
 export function ContinueWork({
 	projects,
 	loading,
@@ -32,13 +32,7 @@ export function ContinueWork({
 }) {
 	if (!loading && !error && projects.length === 0) return null;
 	return (
-		<section className="mb-5 border-b border-border pb-4">
-			<div className="mb-2.5 flex items-center gap-2">
-				<FolderClock className="size-3.5 text-muted-foreground" />
-				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-					Continue your work
-				</h3>
-			</div>
+		<section aria-label="Continue your work">
 			{loading && (
 				<p className="py-2 text-[12.5px] text-muted-foreground">
 					Looking for your work on GitHub…
@@ -61,12 +55,15 @@ export function ContinueWork({
 							</p>
 							<p className="truncate text-[11.5px] text-muted-foreground">
 								{project.repo.split("/")[1]} · {projectTimes(project)}
+								{project.guide &&
+									` · ${project.guide.title} guide, step ${project.guide.index + 1} of ${project.guide.total}`}
 							</p>
 						</div>
 						<Button
 							type="button"
 							size="sm"
 							className="h-7 px-2.5 text-[12px]"
+							style={optionStyle("continue")}
 							aria-label={`Continue ${projectName(project)}`}
 							onClick={() => onContinue(project)}
 						>
