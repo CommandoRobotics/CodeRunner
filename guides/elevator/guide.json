@@ -1087,10 +1087,10 @@
 			"title": "Find kG: hold against gravity",
 			"type": "do",
 			"text": [
-				"Click the **Mechanism** tab and watch the orange line. Right now nothing lifts the carriage, so it sits at the bottom.",
-				"Raise `kG` in steps: `0.2`, `0.4`, `0.6`, and so on. Press Enter after each number. Stop when the line starts to grow by itself. Then go back down by `0.05` at a time, until it stops growing."
+				"Click the **Line Graph** tab. Right now nothing lifts the carriage, so `Actual Height` is flat at the bottom.",
+				"Raise `kG` in steps: `0.2`, `0.4`, `0.6`, and so on. Press Enter after each number, then watch for 3 seconds. Stop when `Actual Height` starts to climb by itself. Then go back down by `0.05` at a time, until it stops climbing."
 			],
-			"action": "Change `kG` in AdvantageScope until the line only just stops growing.",
+			"action": "Change `kG` in AdvantageScope until `Actual Height` only just stops climbing.",
 			"hint": "Too low: the carriage sinks or doesn't move. Too high: it keeps rising. Sinking very slowly is fine, because `kP` will fix that later. If nothing ever happens, check that the robot is still enabled.",
 			"done": "I found a number that holds it"
 		},
