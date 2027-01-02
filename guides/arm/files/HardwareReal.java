@@ -46,7 +46,7 @@ public class {{Class}}HardwareReal implements {{Class}}Hardware {
 //? encoder=absolute
 
     // The encoder on the arm's pivot, which still knows the angle after being switched off.
-//? controller=max
+//? spark=max
     config.absoluteEncoder.setSparkMaxDataPortConfig();
 //? end
     config.absoluteEncoder.apply(AbsoluteEncoderConfig.Presets.REV_ThroughBoreEncoder);
