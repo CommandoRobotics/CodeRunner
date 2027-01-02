@@ -62,11 +62,11 @@ public class {{Class}} extends SubsystemBase {
 //? end
 
   // The stand-in drawing of the intake: a line that spins, and turns green with a game piece in.
-  private final LoggedMechanism2d m_drawing = new LoggedMechanism2d(2.0, 2.0);
+  private final LoggedMechanism2d m_drawing = new LoggedMechanism2d(1.2, 1.2);
 //? deploy=arm
   private final LoggedMechanismLigament2d m_drawnArm =
       m_drawing
-          .getRoot("{{Class}} Pivot", 1.0, 0.6)
+          .getRoot("{{Class}} Pivot", 0.4, 0.4)
           .append(
               new LoggedMechanismLigament2d(
                   "{{Class}} Arm",
@@ -82,7 +82,7 @@ public class {{Class}} extends SubsystemBase {
 //? deploy=fixed
   private final LoggedMechanismLigament2d m_drawnRoller =
       m_drawing
-          .getRoot("{{Class}} Pivot", 1.0, 1.0)
+          .getRoot("{{Class}} Pivot", 0.6, 0.6)
           .append(
               new LoggedMechanismLigament2d(
                   "{{Class}} Roller", 0.5, 0.0, 8.0, new Color8Bit(Color.kOrange)));
@@ -90,7 +90,7 @@ public class {{Class}} extends SubsystemBase {
 //? deploy=gravity
   private final LoggedMechanismLigament2d m_drawnRoller =
       m_drawing
-          .getRoot("{{Class}} Pivot", 1.0, 1.0)
+          .getRoot("{{Class}} Pivot", 0.6, 0.6)
           .append(
               new LoggedMechanismLigament2d(
                   "{{Class}} Roller", 0.5, 0.0, 8.0, new Color8Bit(Color.kOrange)));
