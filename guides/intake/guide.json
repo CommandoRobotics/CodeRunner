@@ -1,0 +1,1936 @@
+{
+	"id": "intake",
+	"title": "Roller Intake",
+	"description": "Spinning rollers that pull game pieces in and push them out.",
+	"example": "Floor-Intake",
+	"needs": [
+		"The CAN ID (the number) of each motor controller",
+		"Which port the beam break sensor is plugged into",
+		"If a motor swings it: the gear ratio, the length in inches, the weight in pounds, and the angles when it's down and folded up",
+		"Some time. You can stop whenever you like and pick it up again later.",
+		"Not built yet? Estimates are fine. You can change every number later."
+	],
+	"options": [
+		{
+			"id": "motor",
+			"label": "Which motor spins the rollers?",
+			"help": "Look for a label on the motor, or ask a mentor or the mechanical team.",
+			"choices": [
+				{
+					"id": "neo",
+					"label": "NEO (V1.1)",
+					"words": {
+						"motorName": "NEO",
+						"currentLimit": "30",
+						"motorType": "kBrushless"
+					}
+				},
+				{
+					"id": "neo2",
+					"label": "NEO 2.0",
+					"words": {
+						"motorName": "NEO 2.0",
+						"currentLimit": "30",
+						"motorType": "kBrushless"
+					}
+				},
+				{
+					"id": "vortex",
+					"label": "NEO Vortex",
+					"words": {
+						"motorName": "NEO Vortex",
+						"currentLimit": "30",
+						"motorType": "kBrushless"
+					}
+				},
+				{
+					"id": "neo550",
+					"label": "NEO 550 (small)",
+					"note": "Small motors overheat quickly if the rollers get stuck.",
+					"words": {
+						"motorName": "NEO 550",
+						"currentLimit": "20",
+						"motorType": "kBrushless"
+					}
+				},
+				{
+					"id": "core-hex",
+					"label": "Core Hex",
+					"note": "Slow, but strong. Ask a mentor to check that this season's rules allow it.",
+					"words": {
+						"motorName": "Core Hex",
+						"currentLimit": "4",
+						"motorType": "kBrushed"
+					}
+				}
+			]
+		},
+		{
+			"id": "spark",
+			"label": "Which motor controller are the rollers wired to?",
+			"help": "The small box between the battery wires and the motor.",
+			"choices": [
+				{
+					"id": "max",
+					"label": "SPARK MAX",
+					"note": "A NEO Vortex needs REV's Solo Adapter to work with a SPARK MAX.",
+					"words": {
+						"Spark": "SparkMax",
+						"sparkName": "SPARK MAX"
+					}
+				},
+				{
+					"id": "flex",
+					"label": "SPARK Flex",
+					"note": "Any motor except a NEO Vortex needs REV's Flex Dock to work with a SPARK Flex.",
+					"words": {
+						"Spark": "SparkFlex",
+						"sparkName": "SPARK Flex"
+					}
+				}
+			]
+		},
+		{
+			"id": "motors",
+			"label": "How many motors spin the rollers?",
+			"choices": [
+				{
+					"id": "one",
+					"label": "One",
+					"words": {
+						"motorCount": "one"
+					}
+				},
+				{
+					"id": "two",
+					"label": "Two that work together",
+					"note": "Both must be the same kind of motor and motor controller.",
+					"words": {
+						"motorCount": "two"
+					}
+				}
+			]
+		},
+		{
+			"id": "deploy",
+			"label": "How does the intake get over the bumper?",
+			"help": "Game pieces are on the floor outside the robot, so most intakes have to reach over the bumper.",
+			"choices": [
+				{
+					"id": "fixed",
+					"label": "It doesn't move",
+					"note": "It's bolted in place.",
+					"words": {}
+				},
+				{
+					"id": "gravity",
+					"label": "It falls down by itself",
+					"note": "It drops over the bumper when the robot first moves, and stays down for the rest of the match.",
+					"words": {}
+				},
+				{
+					"id": "arm",
+					"label": "A motor swings it down and up",
+					"words": {}
+				}
+			]
+		},
+		{
+			"id": "armmotor",
+			"label": "Which motor swings the intake?",
+			"help": "Look for a label on the motor, or ask a mentor or the mechanical team.",
+			"choices": [
+				{
+					"id": "neo",
+					"label": "NEO (V1.1)",
+					"words": {
+						"armMotorName": "NEO",
+						"armSimMotor": "DCMotor.getNEO(1)",
+						"armSpeedPerVolt": "2838.0",
+						"armCurrentLimit": "20",
+						"armMotorType": "kBrushless"
+					}
+				},
+				{
+					"id": "neo2",
+					"label": "NEO 2.0",
+					"words": {
+						"armMotorName": "NEO 2.0",
+						"armSimMotor": "DCMotor.getNEO(1)",
+						"armSpeedPerVolt": "2838.0",
+						"armCurrentLimit": "20",
+						"armMotorType": "kBrushless"
+					}
+				},
+				{
+					"id": "vortex",
+					"label": "NEO Vortex",
+					"words": {
+						"armMotorName": "NEO Vortex",
+						"armSimMotor": "DCMotor.getNeoVortex(1)",
+						"armSpeedPerVolt": "3392.0",
+						"armCurrentLimit": "20",
+						"armMotorType": "kBrushless"
+					}
+				},
+				{
+					"id": "neo550",
+					"label": "NEO 550 (small)",
+					"note": "Small motors overheat quickly. It needs a large gear ratio to swing an intake.",
+					"words": {
+						"armMotorName": "NEO 550",
+						"armSimMotor": "DCMotor.getNeo550(1)",
+						"armSpeedPerVolt": "5500.0",
+						"armCurrentLimit": "20",
+						"armMotorType": "kBrushless"
+					}
+				},
+				{
+					"id": "core-hex",
+					"label": "Core Hex",
+					"note": "Only for a very light intake. Leave its built-in gearbox out of the gear ratio. Ask a mentor to check that this season's rules allow it.",
+					"words": {
+						"armMotorName": "Core Hex",
+						"armSimMotor": "new DCMotor(\n              12.0,\n              3.2,\n              4.4,\n              0.2,\n              Units.rotationsPerMinuteToRadiansPerSecond(125.0),\n              1)",
+						"armSpeedPerVolt": "62.5",
+						"armCurrentLimit": "4",
+						"armMotorType": "kBrushed"
+					}
+				}
+			],
+			"when": {
+				"deploy": "arm"
+			}
+		},
+		{
+			"id": "armcontroller",
+			"label": "Which motor controller is the arm motor wired to?",
+			"help": "The small box between the battery wires and the motor.",
+			"choices": [
+				{
+					"id": "max",
+					"label": "SPARK MAX",
+					"note": "A NEO Vortex needs REV's Solo Adapter to work with a SPARK MAX.",
+					"words": {
+						"ArmSpark": "SparkMax"
+					}
+				},
+				{
+					"id": "flex",
+					"label": "SPARK Flex",
+					"note": "Any motor except a NEO Vortex needs REV's Flex Dock to work with a SPARK Flex.",
+					"words": {
+						"ArmSpark": "SparkFlex"
+					}
+				}
+			],
+			"when": {
+				"deploy": "arm"
+			}
+		},
+		{
+			"id": "encoder",
+			"label": "Is there an encoder on the intake's pivot?",
+			"help": "The pivot is the point the intake swings around. An encoder is a sensor that measures turning. Ours is the REV Through Bore Encoder: a flat block that the shaft passes through.",
+			"choices": [
+				{
+					"id": "absolute",
+					"label": "Yes, a REV Through Bore Encoder",
+					"note": "It must turn exactly once when the intake turns once, and be plugged into the arm's motor controller.",
+					"words": {}
+				},
+				{
+					"id": "none",
+					"label": "No",
+					"note": "The intake will have to be folded up every time the robot is switched on.",
+					"words": {}
+				}
+			],
+			"when": {
+				"deploy": "arm"
+			}
+		}
+	],
+	"slots": [
+		{
+			"id": "intake",
+			"words": {
+				"controller": "m_operatorController",
+				"person": "the operator",
+				"port": "1",
+				"portName": "Operator",
+				"button1": "rightTrigger",
+				"label1": "right trigger",
+				"key1": "O",
+				"button2": "rightBumper",
+				"label2": "right bumper",
+				"key2": "U",
+				"id1": "24",
+				"id2": "25",
+				"id3": "26",
+				"deployButton": "axisGreaterThan(5, 0.5)",
+				"deployLabel": "right stick pulled down",
+				"deployKey": "Arrow Down",
+				"deployWhy": "Code calls each direction of a stick an **axis**. Number 5 is the right stick's up and down, and down is the plus direction. So `axisGreaterThan(5, 0.5)` means the stick is more than halfway down.",
+				"stowButton": "axisLessThan(5, -0.5)",
+				"stowLabel": "right stick pushed up",
+				"stowKey": "Arrow Up"
+			}
+		},
+		{
+			"id": "second-intake",
+			"words": {
+				"controller": "m_operatorController",
+				"person": "the operator",
+				"port": "1",
+				"portName": "Operator",
+				"button1": "leftTrigger",
+				"label1": "left trigger",
+				"key1": "Q",
+				"button2": "leftBumper",
+				"label2": "left bumper",
+				"key2": "E",
+				"id1": "27",
+				"id2": "28",
+				"id3": "29",
+				"deployButton": "leftStick()",
+				"deployLabel": "left stick pressed in",
+				"deployKey": "F",
+				"deployWhy": "The sticks are buttons too: push one straight down until it clicks.",
+				"stowButton": "rightStick()",
+				"stowLabel": "right stick pressed in",
+				"stowKey": "H"
+			}
+		}
+	],
+	"files": {
+		"constants": ["Constants.java", "{{Class}}Constants.java"],
+		"hardware": ["Hardware.java", "{{Class}}Hardware.java"],
+		"real": ["HardwareReal.java", "{{Class}}HardwareReal.java"],
+		"sim": ["HardwareSim.java", "{{Class}}HardwareSim.java"],
+		"subsystem": ["Subsystem.java", "{{Class}}.java"]
+	},
+	"steps": [
+		{
+			"id": "welcome",
+			"section": "Look around",
+			"title": "Welcome!",
+			"type": "read",
+			"text": [
+				"I've added 5 new files that we'll need for the {{title}}. Let's explore them together, one at a time. You don't need to understand every line. You just need to know what each file is for.",
+				"Code is a list of instructions that the robot follows. This blue strip will always tell you what to do next, and the code window below will jump to the right place by itself."
+			],
+			"action": "Press **Next** to see the first file."
+		},
+		{
+			"id": "see-constants",
+			"title": "File 1 of 5: the numbers",
+			"type": "read",
+			"file": "constants",
+			"find": "^public (final )?(class|interface) ",
+			"text": [
+				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}Constants.java`",
+				"This file holds every number that describes the intake, such as how fast its rollers spin. Each number has a name that starts with `k`, which is short for **constant**: a number that doesn't change while the robot runs.",
+				"The lines between `/**` and `*/` are **comments**. They're notes for people. The robot skips them."
+			],
+			"action": "Press **Next** to see the second file."
+		},
+		{
+			"id": "see-hardware",
+			"title": "File 2 of 5: what an intake can do",
+			"type": "read",
+			"file": "hardware",
+			"find": "^public (final )?(class|interface) ",
+			"text": [
+				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}Hardware.java`",
+				"This short file lists what the intake must be able to do: spin its rollers, and say if a game piece is inside. It doesn't say how. The next two files do that, in two different ways."
+			],
+			"action": "Press **Next** to see the third file."
+		},
+		{
+			"id": "see-real",
+			"title": "File 3 of 5: the real motors",
+			"type": "read",
+			"file": "real",
+			"find": "^public (final )?(class|interface) ",
+			"text": [
+				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}HardwareReal.java`",
+				"This is the only file that talks to the real motors. It does that through a **motor controller**: the small box that sits between the battery and the motor and decides how much power gets through."
+			],
+			"action": "Press **Next** to see the fourth file."
+		},
+		{
+			"id": "see-sim",
+			"title": "File 4 of 5: the pretend motors",
+			"type": "read",
+			"file": "sim",
+			"find": "^public (final )?(class|interface) ",
+			"text": [
+				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}HardwareSim.java`",
+				"This one pretends to be an intake. It lets you try your code on this screen before the intake is even built. That's called a **simulator**. It even has a pretend game piece. You won't need to change anything in this file."
+			],
+			"action": "Press **Next** to see the last file."
+		},
+		{
+			"id": "see-subsystem",
+			"title": "File 5 of 5: the intake itself",
+			"type": "read",
+			"file": "subsystem",
+			"find": "^public (final )?(class|interface) ",
+			"text": [
+				"`src/main/java/frc/robot/subsystems/{{package}}/{{Class}}.java`",
+				"This file decides what the intake does, like a brain. It says when to spin, and the hardware files do the moving. Programmers call each part of a robot like this a **subsystem**."
+			],
+			"action": "Press **Next** to start describing your intake."
+		},
+		{
+			"id": "how-it-works",
+			"section": "Describe your intake",
+			"title": "How an intake works",
+			"type": "read",
+			"file": "constants",
+			"marker": "roller-id",
+			"text": [
+				"An intake picks up **game pieces**, the objects that score points. Its **rollers** are spinning tubes or wheels. Spin one way, and they pull a piece in. Spin the other way, and they push it out.",
+				"A sensor called a **beam break** tells the code when a piece is inside. It shines an invisible light from one side to the other. When something blocks the light, there's a game piece."
+			],
+			"action": "Press **Next** to start with the rollers."
+		},
+		{
+			"id": "roller-id",
+			"title": "The roller motor's number",
+			"type": "fill",
+			"file": "constants",
+			"marker": "roller-id",
+			"text": [
+				"All the motor controllers on the robot share one pair of wires, called the **CAN bus**. Each one has its own number, a **CAN ID**, so it knows which messages are for it.",
+				"I've selected the `0` for you. Whatever you type replaces it."
+			],
+			"action": "Type the CAN ID of the rollers' motor controller, then press **Check and go on**.",
+			"hint": "Look for a label on the motor controller, or ask whoever wired it. If nobody has picked a number yet, use `{{id1}}`. Our team keeps {{id1}}, {{id2}} and {{id3}} for this intake.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kRollerCanId"
+				}
+			],
+			"answer": {
+				"kRollerCanId": "{{id1}}"
+			}
+		},
+		{
+			"id": "second-roller-id",
+			"title": "The second roller motor's number",
+			"type": "fill",
+			"file": "constants",
+			"marker": "second-roller-id",
+			"when": {
+				"motors": "two"
+			},
+			"text": [
+				"The second motor controller needs its own number, different from the first."
+			],
+			"action": "Type the CAN ID of the second motor controller, then press **Check and go on**.",
+			"hint": "It can't be the same as `kRollerCanId`. Our team keeps {{id1}}, {{id2}} and {{id3}} for this intake.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kSecondRollerCanId"
+				}
+			],
+			"answer": {
+				"kSecondRollerCanId": "{{id2}}"
+			}
+		},
+		{
+			"id": "second-roller-direction",
+			"title": "Do the motors spin opposite ways?",
+			"type": "fill",
+			"file": "constants",
+			"marker": "second-roller-direction",
+			"line": "kSecondRollerOpposed",
+			"when": {
+				"motors": "two"
+			},
+			"text": [
+				"To pull a piece in, do the two motors have to spin opposite ways? They do if they face each other on two ends of one roller. They also do if they face the same way on two rollers that squeeze a piece between them. The code calls that **opposed**.",
+				"`true` means yes, they spin opposite ways. `false` means no, they spin the same way."
+			],
+			"action": "Leave `true` or change it to `false`, delete `// not set` at the end of the line, then press **Check and go on**.",
+			"warning": "If this is wrong, the motors fight each other and overheat. Ask a mentor if you're not sure.",
+			"checks": [
+				{
+					"kind": "gone",
+					"file": "constants",
+					"pattern": "kSecondRollerOpposed = .*// not set",
+					"message": "Once the line is right, delete `// not set` at the end of it."
+				},
+				{
+					"kind": "matches",
+					"file": "constants",
+					"pattern": "kSecondRollerOpposed = (true|false);",
+					"message": "`kSecondRollerOpposed` has to be `true` or `false`, in small letters."
+				}
+			],
+			"answer": {
+				"kSecondRollerOpposed": "true",
+				"remove": "(?<=kSecondRollerOpposed = [^;]{1,20};) // not set"
+			}
+		},
+		{
+			"id": "beam-port",
+			"title": "Where the beam break is plugged in",
+			"type": "fill",
+			"file": "constants",
+			"marker": "beam-port",
+			"text": [
+				"The beam break plugs into the **robot controller**, the robot's main computer. It goes into one of the ports labeled **DIO**, which is short for digital input and output. They're numbered from 0 to 9.",
+				"Only one sensor can use each port."
+			],
+			"action": "Type the port number or leave it at `0`, delete `// not set` at the end of the line, then press **Check and go on**.",
+			"hint": "Follow the sensor's wire to the robot controller and read the number beside it. Not wired yet? Pick a free port, write it down, and tell whoever does the wiring.",
+			"checks": [
+				{
+					"kind": "digitalPort",
+					"file": "constants",
+					"name": "kBeamBreakDigitalPort"
+				},
+				{
+					"kind": "gone",
+					"file": "constants",
+					"pattern": "kBeamBreakDigitalPort = .*// not set",
+					"message": "Once the line is right, delete `// not set` at the end of it."
+				}
+			],
+			"answer": {
+				"kBeamBreakDigitalPort": "1",
+				"remove": "(?<=kBeamBreakDigitalPort = [^;]{1,20};) // not set"
+			}
+		},
+		{
+			"id": "arm-id",
+			"title": "The arm motor's number",
+			"type": "fill",
+			"file": "constants",
+			"marker": "arm-id",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Your intake also has a motor that swings it down and up. We'll call that one the **arm** motor. Its motor controller needs its own number."
+			],
+			"action": "Type the CAN ID of the arm's motor controller, then press **Check and go on**.",
+			"hint": "It can't be the same as the rollers' number. Our team keeps {{id1}}, {{id2}} and {{id3}} for this intake.",
+			"checks": [
+				{
+					"kind": "canId",
+					"file": "constants",
+					"name": "kArmCanId"
+				}
+			],
+			"answer": {
+				"kArmCanId": "{{id3}}"
+			}
+		},
+		{
+			"id": "arm-gear-ratio",
+			"title": "The arm's gear ratio",
+			"type": "fill",
+			"file": "constants",
+			"marker": "arm-gear-ratio",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Motors spin fast but weakly. Gears trade that speed for strength. The **gear ratio** is how many times the motor turns to swing the intake around once. If a gearbox says 50:1, the ratio is `50.0`.",
+				"If there are several gearboxes, multiply them: `5.0 * 4.0` is a 5:1 and a 4:1. In code, `*` means times and `/` means divided by."
+			],
+			"action": "Type the gear ratio, then press **Check and go on**.",
+			"hint": "For a chain or belt, divide the big sprocket's teeth by the small one's: `60.0 / 18.0`. Always include the `.0`. Without it, Java throws away the remainder, so `150 / 7` gives 21 instead of 21.43.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kArmGearRatio",
+					"min": 1,
+					"max": 1000
+				}
+			],
+			"answer": {
+				"kArmGearRatio": "5.0 * 5.0 * 2.0"
+			}
+		},
+		{
+			"id": "arm-length",
+			"title": "How long the intake is",
+			"type": "fill",
+			"file": "constants",
+			"marker": "intake-length",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Measure from the **pivot** (the point the intake swings around) to the far end, in inches.",
+				"If it isn't built yet, use the length from the CAD model, or a good guess. You can come back and change it."
+			],
+			"action": "Type the length in inches, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kArmLengthInches",
+					"min": 2,
+					"max": 80
+				}
+			],
+			"answer": {
+				"kArmLengthInches": "14.0"
+			}
+		},
+		{
+			"id": "arm-weight",
+			"title": "How heavy the intake is",
+			"type": "fill",
+			"file": "constants",
+			"marker": "intake-weight",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Count everything that swings: the frame, the rollers, and any motor that moves with them. Use pounds.",
+				"The simulator uses this to work out how hard gravity pulls. A good guess is fine for now."
+			],
+			"action": "Type the weight in pounds, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kArmWeightPounds",
+					"min": 0.2,
+					"max": 60
+				}
+			],
+			"answer": {
+				"kArmWeightPounds": "7.0"
+			}
+		},
+		{
+			"id": "deployed-angle",
+			"title": "The angle when it's down",
+			"type": "fill",
+			"file": "constants",
+			"marker": "deployed-angle",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"We measure the intake's angle in degrees. Straight out is `0`. Straight up is `90`. Anything that droops below straight out is a minus number, such as `-20.0`.",
+				"**Deployed** means swung down, ready for game pieces. What angle is that? The code never swings it lower than this."
+			],
+			"action": "Type the deployed angle, delete `// not set` at the end of the line, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kDeployedAngleDeg",
+					"min": -90,
+					"max": 120
+				},
+				{
+					"kind": "gone",
+					"file": "constants",
+					"pattern": "kDeployedAngleDeg = .*// not set",
+					"message": "Once the line is right, delete `// not set` at the end of it."
+				}
+			],
+			"answer": {
+				"kDeployedAngleDeg": "-10.0",
+				"remove": "(?<=kDeployedAngleDeg = [^;]{1,20};) // not set"
+			}
+		},
+		{
+			"id": "stowed-angle",
+			"title": "The angle when it's folded up",
+			"type": "fill",
+			"file": "constants",
+			"marker": "stowed-angle",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"**Stowed** means folded up inside the robot, so it's safe from crashes. The code never swings it higher than this."
+			],
+			"action": "Type the stowed angle, delete `// not set` at the end of the line, then press **Check and go on**.",
+			"hint": "Straight up is `90.0`. If it leans back into the robot, it's more, such as `110.0`.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kStowedAngleDeg",
+					"min": -60,
+					"max": 200,
+					"above": "kDeployedAngleDeg"
+				},
+				{
+					"kind": "gone",
+					"file": "constants",
+					"pattern": "kStowedAngleDeg = .*// not set",
+					"message": "Once the line is right, delete `// not set` at the end of it."
+				}
+			],
+			"answer": {
+				"kStowedAngleDeg": "100.0",
+				"remove": "(?<=kStowedAngleDeg = [^;]{1,20};) // not set"
+			}
+		},
+		{
+			"id": "encoder",
+			"title": "The intake's angle sensor",
+			"type": "read",
+			"file": "constants",
+			"marker": "encoder-offset",
+			"when": {
+				"encoder": "absolute"
+			},
+			"text": [
+				"Your intake has an **absolute encoder**: a sensor on the pivot that always knows the angle, even right after the robot is switched on.",
+				"It may not read 0 when the intake is straight out, though. The difference is the **offset**. We can only measure it on the real robot, so it stays 0 for now. I'll remind you near the end."
+			],
+			"action": "Nothing to change here. Press **Next**."
+		},
+		{
+			"id": "starts-stowed",
+			"title": "It has to start folded up",
+			"type": "read",
+			"file": "constants",
+			"marker": "stowed-angle",
+			"when": {
+				"encoder": "none"
+			},
+			"text": [
+				"You told me this intake has no encoder on its pivot. The code can only count motor turns, so when the robot is switched on, it assumes that the intake is at the stowed angle."
+			],
+			"action": "Remember to fold the intake up before switching the robot on. Then press **Next**.",
+			"warning": "If it isn't folded up when the robot is switched on, every angle is wrong and the limits can't protect it."
+		},
+		{
+			"id": "gravity-read",
+			"title": "It falls down by itself",
+			"type": "read",
+			"when": {
+				"deploy": "gravity"
+			},
+			"text": [
+				"Your intake drops over the bumper when the robot first moves. Nothing has to tell it to, so there's no code for that.",
+				"It also means the code can't lift it again. It stays down until someone folds it up by hand."
+			],
+			"action": "Tell your drive team to fold the intake up before every match. Then press **Next**."
+		},
+		{
+			"id": "intake-volts",
+			"section": "Write your first code",
+			"title": "How hard to pull in",
+			"type": "fill",
+			"file": "constants",
+			"marker": "volts",
+			"text": [
+				"We push a motor harder by giving it more **volts**. `12.0` is full power and `0.0` is stopped. A plus number pulls game pieces in.",
+				"Half power is a good start."
+			],
+			"action": "Type `6.0`, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kIntakeVolts",
+					"min": 0.5,
+					"max": 12
+				}
+			],
+			"answer": {
+				"kIntakeVolts": "6.0"
+			}
+		},
+		{
+			"id": "eject-volts",
+			"title": "How hard to push out",
+			"type": "repeat",
+			"file": "constants",
+			"marker": "volts",
+			"line": "kIntakeVolts",
+			"text": [
+				"Now you write one. The highlighted line is the one you just changed. Right **below** it, add a new line for **eject**, which means pushing the game piece out. Pushing out is the other direction, so it's a minus number.",
+				"You can copy the line from the **Code to write** box, or type it. Then change `0.0` to `-4.0`. Every line like this ends with a semicolon `;`, the way a sentence ends with a period."
+			],
+			"action": "Add the `kEjectVolts` line under the highlighted line, then press **Check and go on**.",
+			"show": "public static final double kEjectVolts = 0.0;",
+			"hint": "Click at the end of the highlighted line, press Enter to make a new line, then type or paste. Don't forget the minus sign.",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "constants",
+					"pattern": "kEjectVolts\\s*=\\s*-",
+					"message": "`kEjectVolts` needs to be there, and it needs a minus sign, such as `-4.0`."
+				},
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kEjectVolts",
+					"min": -12,
+					"max": -0.5
+				}
+			],
+			"answer": {
+				"insert": "public static final double kEjectVolts = -4.0;",
+				"after": "kIntakeVolts = [^;]*;"
+			}
+		},
+		{
+			"id": "see-command",
+			"title": "A command: something the intake can do",
+			"type": "read",
+			"file": "subsystem",
+			"marker": "commands",
+			"line": "intakeCommand()",
+			"text": [
+				"We've jumped to `src/main/java/frc/robot/subsystems/{{package}}/{{Class}}.java`. The intake **function** is already written for you, and the highlighted line is where it begins. A function is a few lines of code with a name.",
+				"This one makes a **command**, which is something a button can run. Read it like this: \"`intakeCommand` rolls with the intake volts.\" Everything between `{` and `}` belongs to it."
+			],
+			"action": "Find the `{` and the `}` of `intakeCommand`, then press **Next**."
+		},
+		{
+			"id": "eject-command",
+			"title": "Write the eject command",
+			"type": "repeat",
+			"file": "subsystem",
+			"marker": "commands",
+			"line": "intakeCommand()",
+			"text": [
+				"Now make one for eject. Write the code from the **Code to write** box right below the intake function's closing brace `}`."
+			],
+			"action": "Add `ejectCommand` below the intake function, then press **Check and go on**.",
+			"show": "public Command ejectCommand() {\n  return rollCommand(kEjectVolts);\n}",
+			"hint": "Click right after the `}` that closes `intakeCommand`, press Enter twice, then type or paste. Capital letters matter: `Command` and `command` are different to Java.",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "subsystem",
+					"any": [
+						"public Command ejectCommand() { return rollCommand(kEjectVolts); }"
+					],
+					"message": "I can't find `ejectCommand` yet. Compare yours with the **Code to write** box, letter by letter. Check capitals, and that every `{` has a `}`."
+				}
+			],
+			"answer": {
+				"insert": "public Command ejectCommand() {\n  return rollCommand(kEjectVolts);\n}",
+				"after": "rollCommand\\(kIntakeVolts\\);\\s*\\}"
+			}
+		},
+		{
+			"id": "until-piece",
+			"title": "Stop when it has a piece",
+			"type": "type",
+			"file": "subsystem",
+			"marker": "commands",
+			"line": "rollCommand(kIntakeVolts)",
+			"text": [
+				"Once a game piece is inside, the rollers should stop by themselves. Otherwise they squeeze the piece or spit it out the back.",
+				"`hasPiece` is already written for you. It asks the beam break if something is there. Add `.until(this::hasPiece)` to the end of the highlighted line, just before the `;`. Now it says: roll **until** it has a piece."
+			],
+			"action": "Change the highlighted line to match the **Code to write** box, then press **Check and go on**.",
+			"show": "return rollCommand(kIntakeVolts).until(this::hasPiece);",
+			"hint": "Click between the `)` and the `;`, then type `.until(this::hasPiece)`. There are two colons in a row.",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "subsystem",
+					"any": ["return rollCommand(kIntakeVolts).until(this::hasPiece);"],
+					"message": "The rollers don't stop for a game piece yet. Compare your line with the **Code to write** box. Check the dot, the two colons, and the `;` at the end."
+				}
+			],
+			"answer": {
+				"insert": ".until(this::hasPiece);",
+				"after": "rollCommand\\(kIntakeVolts\\)",
+				"remove": "(?<=this::hasPiece\\););"
+			}
+		},
+		{
+			"id": "stow-command",
+			"title": "Write the stow command",
+			"type": "write",
+			"file": "subsystem",
+			"marker": "swing-commands",
+			"line": "deployCommand()",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"We've jumped further down the same file. `deployCommand`, which swings the intake down, is already there. Write one more function called `stowCommand`, that swings it to the folded up angle, `kStowedAngleDeg`.",
+				"Use `deployCommand` as the example. It's the same three lines with two words changed."
+			],
+			"action": "Write `stowCommand` below the deploy function, then press **Check and go on**. Stuck? Click **Hint**.",
+			"show": "public Command stowCommand() {\n  return swingToCommand(kStowedAngleDeg);\n}",
+			"hint": "Copy all three lines of `deployCommand` and paste them below its `}`, but before the very last `}` in the file. Change `deployCommand` to `stowCommand`, and `kDeployedAngleDeg` to `kStowedAngleDeg`.",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "subsystem",
+					"any": [
+						"public Command stowCommand() { return swingToCommand(kStowedAngleDeg); }"
+					],
+					"message": "I can't find `stowCommand` yet. It should look just like `deployCommand`, with two words changed. Check capitals, and that every `{` has a `}`."
+				}
+			],
+			"answer": {
+				"insert": "public Command stowCommand() {\n  return swingToCommand(kStowedAngleDeg);\n}",
+				"after": "swingToCommand\\(kDeployedAngleDeg\\);\\s*\\}"
+			}
+		},
+		{
+			"id": "apply-current-limit",
+			"section": "Protect the motors",
+			"title": "Stop the motors from burning out",
+			"type": "uncomment",
+			"file": "real",
+			"marker": "apply-current-limit",
+			"line": "smartCurrentLimit",
+			"text": [
+				"If a game piece jams the rollers, the motor pulls more and more electricity until it burns out, in just seconds. A **current limit** stops that. Current is how much electricity is flowing, measured in **amps**.",
+				"The line is ready, but the two slashes `//` at the start turn it into a comment, so the robot skips it. Deleting the slashes switches it on. That's called **uncommenting**."
+			],
+			"action": "Delete the `//` in front of `rollerConfig.smartCurrentLimit`, then press **Check and go on**.",
+			"hint": "Delete only the two slashes and the space after them. Leave the rest of the line alone.",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "real",
+					"any": ["rollerConfig.smartCurrentLimit(kRollerCurrentLimitAmps);"],
+					"message": "That line is still a comment. Delete the `//` at its start, and make sure the rest of the line is still there."
+				}
+			],
+			"answer": {
+				"uncomment": "rollerConfig.smartCurrentLimit(kRollerCurrentLimitAmps);"
+			}
+		},
+		{
+			"id": "brake-mode",
+			"title": "Keep hold of the piece",
+			"type": "type",
+			"file": "real",
+			"marker": "brake-mode",
+			"text": [
+				"When the rollers stop, a game piece can push them around and fall out. In **brake mode** a stopped motor fights being turned, so the piece stays put."
+			],
+			"action": "Write the code from the **Code to write** box on a new line under the highlighted comment, then press **Check and go on**.",
+			"show": "rollerConfig.idleMode({{Spark}}Config.IdleMode.kBrake);",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "real",
+					"any": [
+						"rollerConfig.idleMode({{Spark}}Config.IdleMode.kBrake);",
+						"rollerConfig.idleMode(IdleMode.kBrake);"
+					],
+					"message": "Brake mode isn't set yet. Compare your line with the **Code to write** box. Check capital letters, and the `;` at the end."
+				}
+			],
+			"answer": {
+				"insert": "rollerConfig.idleMode({{Spark}}Config.IdleMode.kBrake);",
+				"after": "// GUIDE: brake-mode"
+			}
+		},
+		{
+			"id": "arm-current-limit",
+			"title": "Protect the arm motor too",
+			"type": "repeat",
+			"file": "real",
+			"marker": "arm-protection",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"The arm motor needs the same two protections. First the current limit. It's the line you switched on before, with different names: `armConfig` instead of `rollerConfig`, and the arm's own limit."
+			],
+			"action": "Write the code from the **Code to write** box on a new line under the highlighted comment, then press **Check and go on**.",
+			"show": "armConfig.smartCurrentLimit(kArmCurrentLimitAmps);",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "real",
+					"any": ["armConfig.smartCurrentLimit(kArmCurrentLimitAmps);"],
+					"message": "The arm's current limit isn't there yet. Compare your line with the **Code to write** box."
+				}
+			],
+			"answer": {
+				"insert": "armConfig.smartCurrentLimit(kArmCurrentLimitAmps);",
+				"after": "// GUIDE: arm-protection"
+			}
+		},
+		{
+			"id": "arm-brake",
+			"title": "Stop the intake from dropping",
+			"type": "write",
+			"file": "real",
+			"marker": "arm-protection",
+			"line": "armConfig.smartCurrentLimit",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"When the robot is disabled, gravity wants to drop the intake. Brake mode makes it sink slowly instead of slamming down.",
+				"Write the brake mode line for the arm. Use the one you wrote for the rollers as the example: start with `armConfig`, and use `{{ArmSpark}}Config`."
+			],
+			"action": "Write the brake mode line under the highlighted line, then press **Check and go on**. Stuck? Click **Hint**.",
+			"show": "armConfig.idleMode({{ArmSpark}}Config.IdleMode.kBrake);",
+			"hint": "Scroll up to `rollerConfig.idleMode`. Copy that line, paste it under the highlighted one, and change `rollerConfig` to `armConfig`. The word before `.IdleMode` must be `{{ArmSpark}}Config`.",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "real",
+					"any": [
+						"armConfig.idleMode({{ArmSpark}}Config.IdleMode.kBrake);",
+						"armConfig.idleMode(IdleMode.kBrake);"
+					],
+					"message": "The arm isn't in brake mode yet. Your line needs `armConfig.idleMode` and `{{ArmSpark}}Config.IdleMode.kBrake`."
+				}
+			],
+			"answer": {
+				"insert": "armConfig.idleMode({{ArmSpark}}Config.IdleMode.kBrake);",
+				"after": "armConfig\\.smartCurrentLimit\\(kArmCurrentLimitAmps\\);"
+			}
+		},
+		{
+			"id": "arm-soft-limits",
+			"title": "Stop it from going too low",
+			"type": "write",
+			"file": "real",
+			"marker": "arm-soft-limits",
+			"line": "forwardSoftLimit",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"The highlighted line makes the motor controller stop the intake at the stowed angle. It's called a **soft limit**, because code stops the intake instead of something hard.",
+				"Write the matching line for the deployed angle. Up is called `forward` here, so down is called `reverse`."
+			],
+			"action": "Write the reverse limit under the highlighted line, then press **Check and go on**. Stuck? Click **Hint**.",
+			"show": "armConfig.softLimit.reverseSoftLimit(kDeployedAngleDeg).reverseSoftLimitEnabled(true);",
+			"hint": "Copy the highlighted line and paste it below. Change `forward` to `reverse` both times, and `kStowedAngleDeg` to `kDeployedAngleDeg`.",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "real",
+					"any": [".reverseSoftLimit(kDeployedAngleDeg)"],
+					"message": "The lower limit isn't set yet. Your line needs `reverseSoftLimit(kDeployedAngleDeg)`."
+				},
+				{
+					"kind": "has",
+					"file": "real",
+					"any": [".reverseSoftLimitEnabled(true)"],
+					"message": "The lower limit has an angle but isn't switched on. Add `.reverseSoftLimitEnabled(true)` before the `;`."
+				}
+			],
+			"answer": {
+				"insert": "armConfig.softLimit.reverseSoftLimit(kDeployedAngleDeg).reverseSoftLimitEnabled(true);",
+				"after": "forwardSoftLimitEnabled\\(true\\);"
+			}
+		},
+		{
+			"id": "import",
+			"section": "Connect it to the robot",
+			"title": "Tell the robot about the intake",
+			"type": "type",
+			"file": "robot",
+			"find": "// SLOT: {{slot}} import",
+			"text": [
+				"We've jumped to `src/main/java/frc/robot/RobotContainer.java`. This is where all the parts of the robot come together.",
+				"Each part has its own places in this file, marked **SLOT**, so several people can add parts without getting in each other's way. The first place is for an **import**, which tells this file where to find your intake."
+			],
+			"action": "Write the code from the **Code to write** box on a new line under the highlighted comment, then press **Check and go on**.",
+			"show": "import frc.robot.subsystems.{{package}}.{{Class}};",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "robot",
+					"any": ["import frc.robot.subsystems.{{package}}.{{Class}};"],
+					"message": "I can't find that import yet. Compare it with the **Code to write** box. Capital letters matter."
+				}
+			],
+			"answer": {
+				"insert": "import frc.robot.subsystems.{{package}}.{{Class}};",
+				"after": "// SLOT: {{slot}} import"
+			}
+		},
+		{
+			"id": "add-intake",
+			"title": "Put the intake on the robot",
+			"type": "type",
+			"file": "robot",
+			"find": "// SLOT: {{slot}} subsystem",
+			"text": [
+				"This line creates your intake and gives it the name `{{name}}`. WPILib, the code library every FRC team uses, starts names like this with `m_`. It's short for **member**: something that belongs to this file."
+			],
+			"action": "Write the code from the **Code to write** box under the highlighted comment, then press **Check and go on**.",
+			"show": "private final {{Class}} {{name}} = new {{Class}}();",
+			"checks": [
+				{
+					"kind": "matches",
+					"file": "robot",
+					"pattern": "\\b{{Class}}\\s+{{name}}\\s*=\\s*new\\s+{{Class}}\\(\\)\\s*;",
+					"message": "The robot doesn't have `{{name}}` yet. Compare your line with the **Code to write** box."
+				}
+			],
+			"answer": {
+				"insert": "private final {{Class}} {{name}} = new {{Class}}();",
+				"after": "// SLOT: {{slot}} subsystem"
+			}
+		},
+		{
+			"id": "intake-button",
+			"title": "A button for pulling in",
+			"type": "type",
+			"file": "robot",
+			"find": "// SLOT: {{slot}} buttons",
+			"text": [
+				"Now let's connect a button on the Xbox controller. Read this line from left to right: while {{person}} holds the **{{label1}}** (`{{button1}}`), run the intake command.",
+				"`whileTrue` is the part that means **hold**. Let go, and the rollers stop."
+			],
+			"action": "Write the code from the **Code to write** box under the highlighted comment, then press **Check and go on**.",
+			"show": "{{controller}}.{{button1}}().whileTrue({{name}}.intakeCommand());",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "robot",
+					"any": [
+						"{{controller}}.{{button1}}().whileTrue({{name}}.intakeCommand());"
+					],
+					"message": "That button doesn't work yet. Compare your line with the **Code to write** box, letter by letter."
+				}
+			],
+			"answer": {
+				"insert": "{{controller}}.{{button1}}().whileTrue({{name}}.intakeCommand());",
+				"after": "// SLOT: {{slot}} buttons[^\\n]*"
+			}
+		},
+		{
+			"id": "eject-button",
+			"title": "A button for pushing out",
+			"type": "repeat",
+			"file": "robot",
+			"find": "{{name}}\\.intakeCommand\\(\\)",
+			"text": [
+				"Add a line for eject. It uses the **{{label2}}**, which is `{{button2}}` in code."
+			],
+			"action": "Write the eject line under the intake line, then press **Check and go on**.",
+			"show": "{{controller}}.{{button2}}().whileTrue({{name}}.ejectCommand());",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "robot",
+					"any": [
+						"{{controller}}.{{button2}}().whileTrue({{name}}.ejectCommand());"
+					],
+					"message": "That button doesn't work yet. Compare your line with the **Code to write** box, letter by letter."
+				}
+			],
+			"answer": {
+				"insert": "{{controller}}.{{button2}}().whileTrue({{name}}.ejectCommand());",
+				"after": "{{name}}\\.intakeCommand\\(\\)\\);"
+			}
+		},
+		{
+			"id": "deploy-button",
+			"title": "A control for swinging down",
+			"type": "type",
+			"file": "robot",
+			"find": "{{name}}\\.ejectCommand\\(\\)",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"The intake swings down with the **{{deployLabel}}**. {{deployWhy}}",
+				"This time it's `onTrue`, which means **press once**. The intake goes down and stays down, even after letting go. That way nobody can fold it up by accident while picking up pieces."
+			],
+			"action": "Write the code from the **Code to write** box under the highlighted line, then press **Check and go on**.",
+			"show": "{{controller}}.{{deployButton}}.onTrue({{name}}.deployCommand());",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "robot",
+					"any": [
+						"{{controller}}.{{deployButton}}.onTrue({{name}}.deployCommand());"
+					],
+					"message": "That button doesn't work yet. Compare your line with the **Code to write** box, letter by letter."
+				}
+			],
+			"answer": {
+				"insert": "{{controller}}.{{deployButton}}.onTrue({{name}}.deployCommand());",
+				"after": "{{name}}\\.ejectCommand\\(\\)\\);"
+			}
+		},
+		{
+			"id": "stow-button",
+			"title": "A control for folding up",
+			"type": "write",
+			"file": "robot",
+			"find": "{{name}}\\.deployCommand\\(\\)",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"One more, on your own: make the **{{stowLabel}}**, which is `{{stowButton}}` in code, run the stow command."
+			],
+			"action": "Write the stow line under the deploy line, then press **Check and go on**. Stuck? Click **Hint**.",
+			"show": "{{controller}}.{{stowButton}}.onTrue({{name}}.stowCommand());",
+			"hint": "Copy the deploy line and paste it below. Change `{{deployButton}}` to `{{stowButton}}`, and `deployCommand` to `stowCommand`.",
+			"checks": [
+				{
+					"kind": "has",
+					"file": "robot",
+					"any": [
+						"{{controller}}.{{stowButton}}.onTrue({{name}}.stowCommand());"
+					],
+					"message": "That button doesn't work yet. Compare your line with the **Show me** box, letter by letter."
+				}
+			],
+			"answer": {
+				"insert": "{{controller}}.{{stowButton}}.onTrue({{name}}.stowCommand());",
+				"after": "{{name}}\\.deployCommand\\(\\)\\);"
+			}
+		},
+		{
+			"id": "tuning-words",
+			"section": "Swing it down and up",
+			"title": "What tuning means",
+			"type": "read",
+			"file": "constants",
+			"marker": "gains",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Next we find four numbers that decide how hard the motor pushes. Finding them is called **tuning**. We'll do one at a time:",
+				"**kG** (G for gravity): just enough push to hold the intake up.",
+				"**kV** (V for velocity, which means speed): the extra push needed to move at a certain speed.",
+				"**kP** (P for proportional): extra push when the intake is in the wrong place. Further off means more push.",
+				"**kD** (D for derivative): calms the intake down if it shakes."
+			],
+			"action": "Read what each number does, then press **Next**."
+		},
+		{
+			"id": "tune-v",
+			"title": "Work out kV: push for speed",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gains",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"This one needs no guessing. With one volt of push, a {{armMotorName}} turns about {{armSpeedPerVolt}} degrees every second. Your gears slow that down by the gear ratio.",
+				"So the push needed for each degree per second is the gear ratio divided by {{armSpeedPerVolt}}. Let the code do the math."
+			],
+			"action": "Type `kArmGearRatio / {{armSpeedPerVolt}}` in place of the old `kV` number, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kV",
+					"min": 0.0001,
+					"max": 2
+				}
+			],
+			"answer": {
+				"kV": "kArmGearRatio / {{armSpeedPerVolt}}"
+			}
+		},
+		{
+			"id": "run",
+			"section": "See it work",
+			"title": "Start the pretend robot",
+			"type": "do",
+			"text": [
+				"Your code is ready to try! The **Driver Station** is the panel at the bottom of the screen. Press **Start** there.",
+				"Starting takes a while, because your code has to be turned into something the robot can run. That's called **building**. The **Console** tab shows how it's going. The first time can take a few minutes. Nothing works until it's done."
+			],
+			"action": "Press **Start**, wait until the **Robot Code** light turns green, then press **Check and go on**.",
+			"hint": "If the Console says `BUILD FAILED`, look for the first line with `error:`. It names a file and a line number. A missing `;` or `}` is the most common mistake.",
+			"checks": [
+				{
+					"kind": "running"
+				}
+			]
+		},
+		{
+			"id": "add-drawing-tab",
+			"title": "Open a place for the drawing",
+			"type": "do",
+			"text": [
+				"**AdvantageScope** is the panel on the right. It shows what the robot is doing. We'll use it to draw your intake."
+			],
+			"action": "In AdvantageScope, press **+** at the top right and pick **Mechanism**.",
+			"done": "I have a Mechanism tab"
+		},
+		{
+			"id": "find-values",
+			"title": "Find your intake's values",
+			"type": "do",
+			"text": [
+				"The robot sends out lots of values. Let's find the ones from your intake."
+			],
+			"action": "In AdvantageScope's search box, type `Has Piece`, then click the result that ends in `{{Class}}/Has Piece`.",
+			"done": "I see a list with Drawing in it"
+		},
+		{
+			"id": "drawing-arm",
+			"title": "Show the drawing",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"`Drawing` is a simple picture of your intake, seen from the side. The gray line is the intake, and the short orange line at its end is the roller. It's a stand-in until somebody makes a real 3D model."
+			],
+			"action": "Drag `Drawing` from the list on the left into the **Sources** box at the bottom.",
+			"hint": "Press the mouse button on the word `Drawing`, hold it down, move to the box, and let go.",
+			"done": "I can see a gray and an orange line"
+		},
+		{
+			"id": "drawing-fixed",
+			"title": "Show the drawing",
+			"type": "do",
+			"when": {
+				"deploy": "fixed"
+			},
+			"text": [
+				"`Drawing` is a simple picture of your roller: one orange line that spins. It's a stand-in until somebody makes a real 3D model."
+			],
+			"action": "Drag `Drawing` from the list on the left into the **Sources** box at the bottom.",
+			"hint": "Press the mouse button on the word `Drawing`, hold it down, move to the box, and let go.",
+			"done": "I can see an orange line"
+		},
+		{
+			"id": "drawing-gravity",
+			"title": "Show the drawing",
+			"type": "do",
+			"when": {
+				"deploy": "gravity"
+			},
+			"text": [
+				"`Drawing` is a simple picture of your roller: one orange line that spins. It's a stand-in until somebody makes a real 3D model."
+			],
+			"action": "Drag `Drawing` from the list on the left into the **Sources** box at the bottom.",
+			"hint": "Press the mouse button on the word `Drawing`, hold it down, move to the box, and let go.",
+			"done": "I can see an orange line"
+		},
+		{
+			"id": "controls",
+			"title": "Turn your keyboard into a controller",
+			"type": "do",
+			"text": [
+				"You don't need a real Xbox controller. Your keyboard can stand in for one.",
+				"Robots usually have two people at the controls: a **driver**, and an **operator** who works the parts that pick up and score. This intake belongs to {{person}}."
+			],
+			"action": "Click the **gamepad icon** at the bottom left. Set **Use as** to **{{portName}}**, click **Keyboard**, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "controls"
+				}
+			]
+		},
+		{
+			"id": "enable",
+			"title": "Let the robot move",
+			"type": "do",
+			"text": [
+				"A robot never moves until someone **enables** it. That keeps people safe. **Teleop** is the mode where people control it."
+			],
+			"action": "In the Driver Station, pick **Teleop**, press **Enable**, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "enabled"
+				}
+			]
+		},
+		{
+			"id": "tuning-mode",
+			"section": "Swing it down and up",
+			"title": "Make the values changeable",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"You can change some numbers while the robot runs, and see what happens right away. First, AdvantageScope has to be told you want to.",
+				"Scroll AdvantageScope's list up to the top, until you see its search box."
+			],
+			"action": "Click the **slider icon** beside the search box.",
+			"done": "The slider icon is purple"
+		},
+		{
+			"id": "find-tuning",
+			"title": "Find the four numbers",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"The numbers you can change are in a list of their own, called **Tuning**."
+			],
+			"action": "In AdvantageScope's search box, type `{{Class}}/kG`, then click the first result, `NT:/Tuning/{{Class}}/kG`.",
+			"hint": "No boxes? Scroll up and click the slider icon once more. If some of the four are hidden, scroll down a little.",
+			"done": "I see boxes beside kG, kV, kP and kD"
+		},
+		{
+			"id": "first-push",
+			"title": "Give it a small push",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"The intake starts folded up, and it needs a push to get moving. We'll find the best `kP` later. A small one is enough for now."
+			],
+			"action": "Type `0.05` in the box beside `kP`, then press Enter.",
+			"done": "kP is 0.05"
+		},
+		{
+			"id": "swing-down",
+			"title": "Swing it down",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Click the **Mechanism** tab, so you can see the drawing. Then click the **controller picture** at the bottom right, so that your keys go to the robot. It says **Keys active** when they do.",
+				"**{{deployKey}}** is {{deployLabel}}: deploy. The intake drops harder than it should, because nothing holds it up against gravity yet. We'll fix that next."
+			],
+			"action": "Press **{{deployKey}}** once, and watch the intake swing down.",
+			"hint": "Nothing moves? If it says **Focus lost**, click the controller picture again. Then check that the robot is enabled and the **Robot Code** light is green. If it still stays up, change `kP` to `0.1`.",
+			"done": "It swung down"
+		},
+		{
+			"id": "push-off",
+			"title": "Take the push away",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"To feel only gravity, we need `kP` out of the way for a moment. The intake stays down by itself."
+			],
+			"action": "Change `kP` back to `0`, then press Enter.",
+			"done": "kP is 0"
+		},
+		{
+			"id": "tune-g-try",
+			"title": "Find kG: hold against gravity",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Watch the gray line. Nothing holds the intake up, so it lies at its lowest angle.",
+				"Raise `kG` in steps: `0.1`, `0.2`, `0.3`, and so on. Press Enter after each number. Stop when the intake starts to lift by itself. Then go back down by `0.05`, so it stays down."
+			],
+			"action": "Change `kG` in AdvantageScope until the intake is only just too heavy to lift.",
+			"hint": "A heavy intake can need 2 or more. If nothing ever happens, check that the robot is still enabled.",
+			"done": "I found the number just before it lifts"
+		},
+		{
+			"id": "tune-g",
+			"title": "Save kG in your code",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gains",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"AdvantageScope forgets your number when the robot restarts, so it has to go into the code. I've selected the old `kG` for you."
+			],
+			"action": "Type your `kG` number here, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kG",
+					"min": 0.01,
+					"max": 12
+				}
+			],
+			"answer": {
+				"kG": "0.5"
+			}
+		},
+		{
+			"id": "graph-planned",
+			"title": "Graph the plan",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"A graph makes it much easier to see how well the intake swings. `Planned Angle` is where it should be right now."
+			],
+			"action": "Click the **Line Graph** tab. Search for `Planned Angle`, click the result that ends in `{{Class}}/Planned Angle`, then drag it from the list onto **Left Axis** at the bottom.",
+			"done": "Planned Angle is under Left Axis"
+		},
+		{
+			"id": "graph-actual",
+			"title": "Graph what really happens",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"`Actual Angle` is where the intake really is. Both lines may sit on top of each other right now, so you might only see one. That's fine, because nothing is moving yet.",
+				"Our goal is to keep these two lines together while the intake swings."
+			],
+			"action": "Drag `Actual Angle` onto **Left Axis** too.",
+			"done": "Both names are under Left Axis"
+		},
+		{
+			"id": "tune-p-try",
+			"title": "Find kP: fix what's left",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"`kP` pushes harder the further the intake is from where it should be. Try these numbers in AdvantageScope, one at a time: `0.05`, `0.1`, `0.2`, `0.4`. To find the box again, search for `{{Class}}/kP` and click the first result.",
+				"After each new number, click the controller picture and press **{{stowKey}}** to fold the intake up, then **{{deployKey}}** to swing it down. Stop when `Actual Angle` stays within about 5 degrees of `Planned Angle` while it swings. It doesn't have to be perfect."
+			],
+			"action": "Try each number for `kP` until the two lines stay within about 5 degrees.",
+			"hint": "Too low: the intake lags behind, or stops short. Too high: it shakes. If it shakes, go back to the number before. If it can't keep up at all, your motor can't go that fast: lower `kMaxSpeedDegPerSec` in the code and restart.",
+			"done": "The lines stay close together"
+		},
+		{
+			"id": "tune-p",
+			"title": "Save kP in your code",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gains",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Same as before: put the number you found in the code so it isn't forgotten."
+			],
+			"action": "Type your `kP` number here, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kP",
+					"min": 0.001,
+					"max": 10
+				}
+			],
+			"answer": {
+				"kP": "0.2"
+			}
+		},
+		{
+			"id": "tune-d-try",
+			"title": "Does it need kD?",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"`kD` works like the shock absorbers on a car. Look at the graph when the intake stops. If `Actual Angle` goes past the plan and wobbles, try `kD` at `0.002`, then `0.004`, then `0.008`, until it settles.",
+				"If it already stops cleanly, leave `kD` at 0. Many intakes don't need it."
+			],
+			"action": "Swing the intake and watch how it stops. Change `kD` only if it wobbles.",
+			"hint": "Too much `kD` makes the intake buzz or jitter.",
+			"done": "The intake stops cleanly"
+		},
+		{
+			"id": "tune-d",
+			"title": "Save kD in your code",
+			"type": "fill",
+			"file": "constants",
+			"marker": "gains",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"If you changed `kD`, put your number in the code. If you left it at 0, there's nothing to type."
+			],
+			"action": "Type your `kD` number, or leave it at `0.0`, then press **Check and go on**.",
+			"optional": true,
+			"checks": [
+				{
+					"kind": "number",
+					"file": "constants",
+					"name": "kD",
+					"min": 0,
+					"max": 1
+				}
+			],
+			"answer": {
+				"kD": "0.0"
+			}
+		},
+		{
+			"id": "restart-final",
+			"title": "One last restart",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Let's make sure the numbers you saved work on their own, without AdvantageScope's help. While the slider icon is on, AdvantageScope's numbers win over the ones in your code."
+			],
+			"action": "Click the **slider icon** to turn it off. Press **Restart**, wait until the **Robot Code** light is green, then press **Check and go on**.",
+			"hint": "The **Console** tab shows `BUILD FAILED` if something's wrong with the code.",
+			"checks": [
+				{
+					"kind": "running"
+				}
+			]
+		},
+		{
+			"id": "enable-again",
+			"title": "Enable again",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Restarting always disables the robot. You'll do this after every restart."
+			],
+			"action": "Pick **Teleop**, press **Enable**, then press **Check and go on**.",
+			"checks": [
+				{
+					"kind": "enabled"
+				}
+			]
+		},
+		{
+			"id": "deploy-first",
+			"title": "Swing it down again",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Pretend game pieces are on the floor, so the intake has to be down to reach them. Click the **Mechanism** tab to see the drawing, then the **controller picture**."
+			],
+			"action": "Press **{{deployKey}}** once, and wait until the intake is down.",
+			"done": "It's down"
+		},
+		{
+			"id": "try-intake",
+			"section": "See it work",
+			"title": "Pull a game piece in",
+			"type": "do",
+			"text": [
+				"Click the **Mechanism** tab, then click the **controller picture** at the bottom right, so that your keys go to the robot. It says **Keys active** when they do.",
+				"**{{key1}}** is the {{label1}}. Hold it. The roller spins, and after about 1 second a pretend game piece arrives. The orange line turns **green** and stops, because your `until` line noticed the piece."
+			],
+			"action": "Hold **{{key1}}** until the line turns green.",
+			"hint": "Nothing moves? If it says **Focus lost**, click the controller picture again. Then check that the robot is enabled and the **Robot Code** light is green.",
+			"done": "It turned green and stopped"
+		},
+		{
+			"id": "try-eject",
+			"title": "Push it out",
+			"type": "do",
+			"text": [
+				"**{{key2}}** is the {{label2}}. Hold it, and the roller spins the other way. The line turns orange again, because the piece is gone."
+			],
+			"action": "Hold **{{key2}}** for about a second.",
+			"done": "It spun backward and turned orange"
+		},
+		{
+			"id": "try-stow",
+			"title": "Fold it up",
+			"type": "do",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": ["Last one. **{{stowKey}}** is {{stowLabel}}: stow."],
+			"action": "Press **{{stowKey}}** once, and watch the intake fold up.",
+			"done": "It's folded up"
+		},
+		{
+			"id": "save",
+			"section": "On the real robot",
+			"title": "Save your work",
+			"type": "do",
+			"text": [
+				"Your intake works on the screen! Saving puts your code on GitHub, a website that keeps every version of the team's code."
+			],
+			"action": "Press **Save** at the top of the page.",
+			"hint": "If it says your project isn't on GitHub, ask a mentor.",
+			"done": "It's saved"
+		},
+		{
+			"id": "robot-wait",
+			"title": "Is the intake on a robot yet?",
+			"type": "do",
+			"text": [
+				"The rest of this guide needs the real intake, wired up, and a mentor beside you.",
+				"If the intake isn't ready, stop here. Close this guide with the **X**. When you come back, open **Switch project** and press **Continue** beside your guide. It remembers this step."
+			],
+			"action": "Wait here until the intake is built and a mentor is with you.",
+			"done": "The intake and a mentor are here"
+		},
+		{
+			"id": "robot-load",
+			"title": "Load the code onto the robot",
+			"type": "do",
+			"text": [
+				"This website can't talk to the robot. The **driving laptop** does that. On it, open the team's code in WPILib VS Code, switch to your branch, connect to the robot, and choose **Deploy Robot Code**. Deploying means copying your code onto the robot."
+			],
+			"action": "On the driving laptop, deploy your branch to the robot. Ask your mentor to show you the first time.",
+			"done": "The code is on the robot"
+		},
+		{
+			"id": "robot-safety",
+			"title": "Make it safe",
+			"type": "do",
+			"text": ["Everyone near the robot needs to know it's about to move."],
+			"action": "Do all four things in the yellow box before going on.",
+			"warning": "Rollers can pull in fingers, hair, sleeves and lanyards. 1: Put the robot on blocks. 2: Tie back long hair, and take off lanyards and loose sleeves. 3: Everyone wears safety glasses and stays clear of the intake. 4: One person keeps a hand near Enter on the driving laptop, which disables the robot.",
+			"done": "All four are done"
+		},
+		{
+			"id": "beam-test",
+			"title": "Test the beam break",
+			"type": "do",
+			"file": "real",
+			"find": "!m_beamBreak\\.get\\(\\)",
+			"text": [
+				"Keep the robot **disabled**. On the driving laptop, open AdvantageScope and connect it to the robot. Find `Has Piece`.",
+				"Put a game piece where the sensor can see it: `Has Piece` must say `true`. Take it away: it must say `false`."
+			],
+			"action": "Put a game piece in and out, and watch `Has Piece`.",
+			"hint": "Always `true`: the two halves of the sensor don't line up, or it has no power. Always `false`: check the port number, and that it's plugged in. Exactly the wrong way around: delete the `!` in the highlighted line, and deploy again.",
+			"done": "In is true, and out is false"
+		},
+		{
+			"id": "roller-direction",
+			"title": "Does in mean in?",
+			"type": "do",
+			"file": "real",
+			"marker": "roller-inverted",
+			"text": [
+				"Keep hands away. Enable, then hold the {{label1}} on the real controller for just a moment, and watch which way the rollers turn."
+			],
+			"action": "Tap the {{label1}} and make sure the rollers pull **in**.",
+			"hint": "If they push out, disable. Change `inverted(false)` to `inverted(true)` in the highlighted place, and deploy again. If two motors fight each other, change `kSecondRollerOpposed` instead.",
+			"warning": "Disable before anyone reaches near the rollers, every time.",
+			"done": "They pull in"
+		},
+		{
+			"id": "roller-speed",
+			"title": "Find the right speed",
+			"type": "do",
+			"file": "constants",
+			"marker": "volts",
+			"text": [
+				"Push a game piece toward the rollers with a stick, not your hand, while someone holds the {{label1}}. Change `kIntakeVolts` by 1 at a time, deploying after each change. Then do the same for `kEjectVolts`."
+			],
+			"action": "Find the `kIntakeVolts` that grabs a game piece quickly every time.",
+			"hint": "Too slow: the piece stops at the rollers. Too fast: it bounces off, or flies past the sensor. Never go past `12.0`.",
+			"warning": "Use a stick or the game piece itself. Never put your hand near rollers that can spin.",
+			"done": "It grabs the piece every time"
+		},
+		{
+			"id": "gravity-test",
+			"title": "Does it drop?",
+			"type": "do",
+			"when": {
+				"deploy": "gravity"
+			},
+			"text": [
+				"This needs a robot that can drive. Put it on the floor with lots of space and fold the intake up. Everyone stands back."
+			],
+			"action": "Drive forward, stop, and check that the intake drops all the way down.",
+			"hint": "If it catches on something, that's a job for the mechanical team. There's no code for this part.",
+			"done": "It drops every time"
+		},
+		{
+			"id": "robot-direction",
+			"section": "Swing the real one",
+			"title": "Is up really up?",
+			"type": "do",
+			"file": "real",
+			"marker": "arm-inverted",
+			"when": {
+				"encoder": "none"
+			},
+			"text": [
+				"**Disable** the robot, and fold the intake up. On the driving laptop, find `Actual Angle` in AdvantageScope. Swing the intake down gently by hand, then up again.",
+				"The number must go **up** when the intake goes up."
+			],
+			"action": "Move the intake by hand and watch `Actual Angle`.",
+			"hint": "If it goes down, change `inverted(false)` to `inverted(true)` in the highlighted place, and deploy again.",
+			"warning": "Don't enable until this is right. Otherwise the intake will drive itself the wrong way, into a hard stop.",
+			"done": "Up is up"
+		},
+		{
+			"id": "encoder-direction",
+			"section": "Swing the real one",
+			"title": "Does the sensor count up?",
+			"type": "do",
+			"file": "constants",
+			"marker": "encoder-offset",
+			"line": "kEncoderInverted",
+			"when": {
+				"encoder": "absolute"
+			},
+			"text": [
+				"**Disable** the robot. On the driving laptop, find `Raw Encoder` in AdvantageScope. Lift the intake gently by hand.",
+				"The number must go **up** when the intake goes up. Jumping once from 360 back to 0 is normal."
+			],
+			"action": "Lift the intake by hand and watch `Raw Encoder`.",
+			"hint": "If it goes down, change `kEncoderInverted` to `true`, and deploy again. If it never changes, the sensor isn't connected.",
+			"done": "Raw Encoder goes up"
+		},
+		{
+			"id": "encoder-offset",
+			"title": "Measure the offset",
+			"type": "do",
+			"file": "constants",
+			"marker": "encoder-offset",
+			"line": "kEncoderOffsetDeg",
+			"when": {
+				"encoder": "absolute"
+			},
+			"text": [
+				"Hold the intake exactly straight out. A level helps. Read `Raw Encoder` on the driving laptop.",
+				"That number is the **offset**. Put it in the code as `kEncoderOffsetDeg`, then save and deploy again. Now `Actual Angle` should read close to 0 when the intake is straight out."
+			],
+			"action": "Type the `Raw Encoder` number into `kEncoderOffsetDeg`, deploy, and check `Actual Angle`.",
+			"warning": "Don't enable until `Actual Angle` is right. The intake only knows where it is from this number.",
+			"done": "Straight out reads about 0"
+		},
+		{
+			"id": "motor-direction",
+			"title": "Does the motor push up?",
+			"type": "do",
+			"file": "real",
+			"marker": "arm-inverted",
+			"when": {
+				"encoder": "absolute"
+			},
+			"text": [
+				"One more check before full power. Start with the intake down. Set `kG`, `kP` and `kD` to 0 on the driving laptop, in AdvantageScope's tuning mode, and enable. Then raise `kG` slowly, by 0.05 at a time.",
+				"The intake should get lighter, then start to lift."
+			],
+			"action": "Raise `kG` slowly and make sure the intake pushes **up**.",
+			"hint": "If it pushes down, disable right away. Change `inverted(false)` to `inverted(true)` in the highlighted place, and deploy again.",
+			"warning": "Be ready to disable. If the intake pushes down, stop at once.",
+			"done": "It pushes up"
+		},
+		{
+			"id": "robot-slow",
+			"title": "Start slow",
+			"type": "do",
+			"file": "constants",
+			"marker": "speed",
+			"line": "kMaxSpeedDegPerSec",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": ["The first real moves should be slow, so there's time to stop."],
+			"action": "Change `kMaxSpeedDegPerSec` to `30.0`, then save and deploy again.",
+			"done": "It's set to 30"
+		},
+		{
+			"id": "robot-tune-g",
+			"title": "Tune kG on the robot",
+			"type": "do",
+			"file": "constants",
+			"marker": "gains",
+			"line": "double kG",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"The screen numbers are only a starting point, because real arms have friction. We'll tune again in the same order.",
+				"**kG** holds the intake up against gravity. Set `kP` and `kD` to 0 first. Change `kG` by 0.05 at a time."
+			],
+			"action": "Find the `kG` that holds the intake still when it's straight out.",
+			"hint": "Sinks: raise `kG`. Floats up: lower it. If it still sinks and `Arm Current` sits at the limit, ask a mentor about raising `kArmCurrentLimitAmps`.",
+			"done": "It holds still"
+		},
+		{
+			"id": "robot-tune-p",
+			"title": "Tune kP on the robot",
+			"type": "do",
+			"file": "constants",
+			"marker": "gains",
+			"line": "double kP",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"**kP** pushes harder the further the intake is from where it should be. Start at half of the number you found on the screen. Raise it by about half again each time, and try deploy and stow after each change."
+			],
+			"action": "Raise `kP` until the intake gets all the way down and all the way up.",
+			"hint": "Stops short or lags: raise `kP`. Shakes or hums: go back to the number before.",
+			"done": "It gets to both angles"
+		},
+		{
+			"id": "robot-tune-d",
+			"title": "Tune kD on the robot",
+			"type": "do",
+			"file": "constants",
+			"marker": "gains",
+			"line": "double kD",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"**kD** calms the intake when it overshoots, which means going past the target and coming back. Start at 0. Add 0.002 at a time."
+			],
+			"action": "Add `kD` only if the intake overshoots or wobbles.",
+			"hint": "Buzzing or jitter means there's too much `kD`. Many intakes work best with 0.",
+			"done": "It stops cleanly"
+		},
+		{
+			"id": "robot-save",
+			"title": "Keep the robot's numbers",
+			"type": "do",
+			"file": "constants",
+			"marker": "gains",
+			"when": {
+				"deploy": "arm"
+			},
+			"text": [
+				"Put the real robot's `kG`, `kP` and `kD` into the code here. The robot forgets them when it's switched off.",
+				"Then raise `kMaxSpeedDegPerSec` in small steps, deploying and testing each time, until the intake is as fast as you need."
+			],
+			"action": "Type the final numbers into the code, then press **Save**.",
+			"done": "The final numbers are saved"
+		},
+		{
+			"id": "robot-save-rollers",
+			"section": "On the real robot",
+			"title": "Save the final numbers",
+			"type": "do",
+			"text": [
+				"If you changed any numbers on the driving laptop, make sure the same ones are in the code here."
+			],
+			"action": "Press **Save** at the top of the page.",
+			"done": "It's saved"
+		},
+		{
+			"id": "finish",
+			"title": "You did it!",
+			"type": "read",
+			"text": [
+				"You described a real mechanism, wrote code for it, tested it and tuned it. That's what robot programmers do.",
+				"Finishing removes the `// GUIDE` notes from your code. Everything else stays."
+			],
+			"action": "Press **Finish**, then press **Save** at the top one last time."
+		}
+	]
+}
